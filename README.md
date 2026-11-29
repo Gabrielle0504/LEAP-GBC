@@ -28,7 +28,7 @@ cd LEAP-GBC
 python -m pip install -e .
 ```
 
-Python 3.11+ is required. Install a CUDA-enabled PyTorch build suitable for your machine, MATLAB Engine for Python matching your MATLAB release, and [PlatEMO](https://github.com/BIMK/PlatEMO). MATLAB and PlatEMO are needed for the EA search; completion of a saved EA input needs only the Python dependencies. The historical GPU experiment used an RTX 4090 and PyTorch 2.5.1+cu124. CPU mode is available for small diagnostic runs; it does not reproduce the reported GPU timings.
+Python 3.11+ is required. Install a CUDA-enabled PyTorch build suitable for your machine, MATLAB Engine for Python matching your MATLAB release, and [PlatEMO](https://github.com/BIMK/PlatEMO). RE problem definitions and reference data originate from [Ryoji Tanabe’s RE benchmark suite](https://github.com/ryojitanabe/reproblems). MATLAB and PlatEMO are needed for the EA search; completion of a saved EA input needs only the Python dependencies. The historical GPU experiment used an RTX 4090 and PyTorch 2.5.1+cu124. CPU mode is available for small diagnostic runs; it does not reproduce the reported GPU timings.
 
 Set the PlatEMO directory containing `platemo.m`:
 
