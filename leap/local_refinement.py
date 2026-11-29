@@ -35,55 +35,6 @@ def _weighted_local_affine(
     return np.clip(coefficients[:, 0, :], 0.0, 1.0)
 
 
-def interpolate_archive_decisions(
-    target_preferences: np.ndarray,
-    archive_decisions: np.ndarray,
-    archive_preferences: np.ndarray,
-    lower_bounds: np.ndarray,
-    upper_bounds: np.ndarray,
-    neighbors: int = 32,
-    ridge: float = 1e-6,
-) -> tuple[np.ndarray, dict]:
-    """Generate decisions by preference-neighbor interpolation without an MLP."""
-    started = time.perf_counter()
-    targets = np.asarray(target_preferences, dtype=float)
-    archive_x = np.asarray(archive_decisions, dtype=float)
-    archive_p = np.asarray(archive_preferences, dtype=float)
-    lower = np.asarray(lower_bounds, dtype=float)
-    upper = np.asarray(upper_bounds, dtype=float)
-    if targets.ndim != 2 or archive_p.ndim != 2 or archive_x.ndim != 2:
-        raise ValueError("Targets and archive arrays must be two-dimensional")
-    if len(archive_x) != len(archive_p):
-        raise ValueError("Archive decisions and preferences must have equal rows")
-    if neighbors < targets.shape[1]:
-        raise ValueError("neighbors must be at least the objective count")
-    if ridge <= 0:
-        raise ValueError("ridge must be positive")
-    ranges = upper - lower
-    if np.any(ranges <= 0):
-        raise ValueError("Every decision variable must have a positive range")
-    count = min(int(neighbors), len(archive_x))
-    if count < targets.shape[1]:
-        raise ValueError("The archive is too small for local interpolation")
-    indices = cKDTree(archive_p).query(targets, k=count)[1]
-    indices = np.asarray(indices, dtype=int)
-    if indices.ndim == 1:
-        indices = indices[:, None]
-    normalized_archive = np.clip((archive_x - lower) / ranges, 0.0, 1.0)
-    normalized = _weighted_local_affine(
-        targets, archive_p, normalized_archive, indices, ridge
-    )
-    decisions = normalized * ranges + lower
-    return decisions, {
-        "strategy": "preference_neighbor_weighted_local_affine_fit",
-        "neighbors": int(count),
-        "ridge": float(ridge),
-        "seconds": float(time.perf_counter() - started),
-        "reference_pf_used": False,
-        "additional_true_evaluations": 0,
-    }
-
-
 def refine_model_decisions(
     model_decisions: np.ndarray,
     target_preferences: np.ndarray,

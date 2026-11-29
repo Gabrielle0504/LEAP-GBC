@@ -20,3 +20,21 @@ The GitHub release is built in an independent directory. The original working tr
 | `results/`, `paper/`, caches, logs and local credentials/configuration | Exclude | Local artifacts outside the executable release. |
 
 Algorithm changes are deliberately narrow: the old runner is reduced to its three archive-finalization helpers; the batching API accepts an explicitly pretrained model instead of worker monkeypatches; default configuration selects the final geometry-guided 80:20 strategy. Geometry, model training, local refinement, candidate diagnostics and exact-neighbor logic come from the frozen source. The original file hashes are retained in `original_source_manifest.json`; `RELEASE_MANIFEST.json` describes the distributed release after cleanup.
+
+## Mainline-only cleanup
+
+The follow-up cleanup removes 13 unreachable Python functions, seven extra problem classes, seven MATLAB wrappers and 21 matching reference/normalization files. The retained scope is DTLZ2, DTLZ7, RE21, RE31, RE32, RE34, RE35, RE37, RE41, RE61 and RE91. Problem selection is restricted consistently in the CLI, configuration validation, Python registry and MATLAB bridge.
+
+| File | Removed definitions |
+|---|---|
+| `leap/archive.py` | `merge_nondominated`, `classify_model_candidates` |
+| `leap/holes.py` | `adapt_gap_preferences`, `select_boundary_probe_preferences` |
+| `leap/local_refinement.py` | `interpolate_archive_decisions` |
+| `leap/metrics.py` | `normalize_objectives`, `archive_hypervolume_report`, `projected_igd_infinity`, `pang_projection_references`, `pang_projected_igd_infinity`, `archive_igd_infinity_report` |
+| `leap/platemo.py` | `run_platemo_algorithm`; the active timed bridge remains |
+| `leap/problems.py` | `closest_value` and classes RE24, RE42, DTLZ1, DTLZ3, DTLZ4, DTLZ5, DTLZ6 |
+| `matlab/logged_problems/` | `LoggedDTLZ1.m`, `LoggedDTLZ3.m`, `LoggedDTLZ4.m`, `LoggedDTLZ5.m`, `LoggedDTLZ6.m` |
+| `matlab/re_problems/` | `RE24.m`, `RE42.m`; matching shared-base methods/cases and the unused `nearest` helper |
+| `data/` | The Pareto-front, ideal-point and nadir-point files for the seven removed problem families |
+
+The active model, geometry controller, local refinement, validation, exact-neighbor logic and strict-budget archive construction are retained. The cumulative-evaluation logger and seed reset remain necessary for reproducible EA inputs.

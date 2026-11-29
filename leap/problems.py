@@ -22,36 +22,23 @@ def get_problem(name, *args, **kwargs):
 
     PROBLEM = {
         're21': RE21,
-        're24': RE24,
         're31': RE31,
         're32': RE32,
         're34': RE34,
         're35': RE35,
         're37': RE37,
         're41': RE41,
-        're42': RE42,
         're61': RE61,
         're91': RE91,
-        'dtlz1': DTLZ1,
         'dtlz2': DTLZ2,
-        'dtlz3': DTLZ3,
-        'dtlz4': DTLZ4,
-        'dtlz5': DTLZ5,
-        'dtlz6': DTLZ6,
         'dtlz7': DTLZ7,
  }
 
     if name not in PROBLEM:
-        raise Exception("Problem not found.")
+        raise ValueError(f"Unsupported problem {name!r}; choose from {', '.join(PROBLEM)}")
 
     return PROBLEM[name](*args, **kwargs)
 
-
-def closest_value(arr, val):
-    '''
-    Get closest value to val in arr
-    '''
-    return arr[torch.argmin(torch.abs(arr[:, None] - val), axis=0)]
 
 def div(x1, x2):
     '''
@@ -96,44 +83,6 @@ class RE21(BaseProblem):
 
         return objs
 
-class RE24(BaseProblem):
-    def __init__(self, n_dim = 2):
-
-        self.n_dim = n_dim
-        self.n_obj = 2
-        self.lbound = torch.ones(n_dim).float() * 0.5
-        self.ubound = torch.tensor([4, 50]).float()
-        self.nadir_point = [481.608088535, 44.2819047619]
-
-    def evaluate(self, x):
-
-        x = self._prepare_input(x)
-        x1 = x[:,0]
-        x2 = x[:,1]
-
-        #First original objective function
-        f1 = x1 + (120 * x2)
-
-        E = 700000
-        sigma_b_max = 700
-        tau_max = 450
-        delta_max = 1.5
-        sigma_k = (E * x1 * x1) / 100
-        sigma_b = 4500 / (x1 * x2)
-        tau = 1800 / x2
-        delta = (56.2 * 10000) / (E * x1 * x2 * x2)
-
-        g1 = 1 - (sigma_b / sigma_b_max)
-        g2 = 1 - (tau / tau_max)
-        g3 = 1 - (delta / delta_max)
-        g4 = 1 - (sigma_b / sigma_k)
-
-
-        f2 = self._constraint_violation(g1,g2,g3,g4)
-
-        objs = torch.stack([f1,f2]).T
-
-        return objs
 
 class RE31(BaseProblem):
     def __init__(self, n_dim = 3):
@@ -388,90 +337,6 @@ class RE41(BaseProblem):
         return objs
 
 
-class RE42(BaseProblem):
-    def __init__(self, n_dim = 6):
-        self.n_dim = n_dim
-        self.n_obj = 4
-        self.lbound = torch.tensor([150.0, 20.0 , 13.0 , 10.0, 14.0, 0.63]).float()
-        self.ubound = torch.tensor([274.32, 32.31, 25.0, 11.71, 18.0, 0.75]).float()
-
-    def evaluate(self, x):
-
-        x = self._prepare_input(x)
-        x_L = x[:,0]
-        x_B = x[:,1]
-        x_D = x[:,2]
-        x_T = x[:,3]
-        x_Vk = x[:,4]
-        x_CB = x[:,5]
-
-        displacement = 1.025 * x_L * x_B * x_T * x_CB
-        V = 0.5144 * x_Vk
-        g = 9.8065
-        Fn = V / torch.pow(g * x_L, 0.5)
-        a = (4977.06 * x_CB * x_CB) - (8105.61 * x_CB) + 4456.51
-        b = (-10847.2 * x_CB * x_CB) + (12817.0 * x_CB) - 6960.32
-
-        power = (torch.pow(displacement, 2.0/3.0) * torch.pow(x_Vk, 3.0)) / (a + (b * Fn))
-        outfit_weight = 1.0 * torch.pow(x_L , 0.8) * torch.pow(x_B , 0.6) * torch.pow(x_D, 0.3) * torch.pow(x_CB, 0.1)
-        steel_weight = 0.034 * torch.pow(x_L ,1.7) * torch.pow(x_B ,0.7) * torch.pow(x_D ,0.4) * torch.pow(x_CB ,0.5)
-        machinery_weight = 0.17 * torch.pow(power, 0.9)
-        light_ship_weight = steel_weight + outfit_weight + machinery_weight
-
-        ship_cost = 1.3 * ((2000.0 * torch.pow(steel_weight, 0.85))  + (3500.0 * outfit_weight) + (2400.0 * torch.pow(power, 0.8)))
-        capital_costs = 0.2 * ship_cost
-
-        DWT = displacement - light_ship_weight
-
-        running_costs = 40000.0 * torch.pow(DWT, 0.3)
-
-        round_trip_miles = 5000.0
-        sea_days = (round_trip_miles / 24.0) * x_Vk
-        handling_rate = 8000.0
-
-        daily_consumption = ((0.19 * power * 24.0) / 1000.0) + 0.2
-        fuel_price = 100.0
-        fuel_cost = 1.05 * daily_consumption * sea_days * fuel_price
-        port_cost = 6.3 * torch.pow(DWT, 0.8)
-
-        fuel_carried = daily_consumption * (sea_days + 5.0)
-        miscellaneous_DWT = 2.0 * torch.pow(DWT, 0.5)
-
-        cargo_DWT = DWT - fuel_carried - miscellaneous_DWT
-        port_days = 2.0 * ((cargo_DWT / handling_rate) + 0.5)
-        RTPA = 350.0 / (sea_days + port_days)
-
-        voyage_costs = (fuel_cost + port_cost) * RTPA
-        annual_costs = capital_costs + running_costs + voyage_costs
-        annual_cargo = cargo_DWT * RTPA
-
-        f1 = annual_costs / annual_cargo
-        f2 = light_ship_weight
-        # f_2 is dealt as a minimization problem
-        f3 = -annual_cargo
-
-        # Reformulated objective functions
-        g1 = (x_L / x_B) - 6.0
-        g2 = -(x_L / x_D) + 15.0
-        g3 = -(x_L / x_T) + 19.0
-        g4 = 0.45 * torch.pow(DWT, 0.31) - x_T
-        g5 = 0.7 * x_D + 0.7 - x_T
-        g6 = 500000.0 - DWT
-        g7 = DWT - 3000.0
-        g8 = 0.32 - Fn
-
-        KB = 0.53 * x_T
-        BMT = ((0.085 * x_CB - 0.002) * x_B * x_B) / (x_T * x_CB)
-        KG = 1.0 + 0.52 * x_D
-        g9 = (KB + BMT - KG) - (0.07 * x_B)
-
-        f4 = self._constraint_violation(g1,g2,g3,g4,g5,g6,g7,g8,g9)
-
-        objs = torch.stack([f1,f2,f3,f4]).T
-
-        return objs
-
-
 class RE61(BaseProblem):
     def __init__(self, n_dim = 3):
         self.n_dim = n_dim
@@ -567,32 +432,6 @@ def _dtlz_spherical_objectives(x, g, n_obj, alpha=1.0):
     return torch.stack(values, dim=1)
 
 
-class DTLZ1(BaseProblem):
-    def __init__(self, n_obj=3, n_dim=None):
-        self.n_obj = n_obj
-        self.n_dim = _default_dtlz_dimension(n_obj, 7) if n_dim is None else n_dim
-        if self.n_dim < self.n_obj:
-            raise ValueError("n_dim must be at least n_obj for DTLZ1.")
-        self.lbound = torch.zeros(self.n_dim).float()
-        self.ubound = torch.ones(self.n_dim).float()
-        self.nadir_point = [0.5] * self.n_obj
-
-    def evaluate(self, x):
-        x = self._prepare_input(x)
-        xm = x[:, self.n_obj - 1:]
-        g = 100 * (self.n_dim - self.n_obj + 1 + torch.sum(torch.pow(xm - 0.5, 2) -
-                                              torch.cos(20 * np.pi * (xm - 0.5)), dim=1))
-        values = []
-        for objective in range(self.n_obj):
-            value = 0.5 * (1 + g)
-            for index in range(self.n_obj - objective - 1):
-                value = value * x[:, index]
-            if objective:
-                value = value * (1 - x[:, self.n_obj - objective - 1])
-            values.append(value)
-        return torch.stack(values, dim=1)
-
-
 class DTLZ2(BaseProblem):
     def __init__(self, n_obj=3, n_dim=None):
         self.n_obj = n_obj
@@ -607,108 +446,6 @@ class DTLZ2(BaseProblem):
         x = self._prepare_input(x)
         g = torch.sum((x[:, self.n_obj - 1:] - 0.5) ** 2, dim=1)
         return _dtlz_spherical_objectives(x, g, self.n_obj)
-
-class DTLZ3(BaseProblem):
-    def __init__(self, n_obj=3, n_dim=None):
-        self.n_obj = n_obj
-        self.n_dim = _default_dtlz_dimension(n_obj, 10) if n_dim is None else n_dim
-        if self.n_dim < self.n_obj:
-            raise ValueError("n_dim must be at least n_obj for DTLZ3.")
-        self.lbound = torch.zeros(self.n_dim).float()
-        self.ubound = torch.ones(self.n_dim).float()
-        self.nadir_point = [1] * self.n_obj
-
-    def evaluate(self, x):
-        x = self._prepare_input(x)
-        xm = x[:, self.n_obj - 1:]
-        g = 100 * (self.n_dim - self.n_obj + 1 + torch.sum(torch.pow(xm - 0.5, 2) -
-                                              torch.cos(20 * np.pi * (xm - 0.5)), dim=1))
-        return _dtlz_spherical_objectives(x, g, self.n_obj)
-
-
-class DTLZ4(BaseProblem):
-    def __init__(self, n_obj=3, n_dim=None):
-        self.n_obj = n_obj
-        self.n_dim = _default_dtlz_dimension(n_obj, 10) if n_dim is None else n_dim
-        if self.n_dim < self.n_obj:
-            raise ValueError("n_dim must be at least n_obj for DTLZ4.")
-        self.alpha = 100
-        self.lbound = torch.zeros(self.n_dim).float()
-        self.ubound = torch.ones(self.n_dim).float()
-        self.nadir_point = [1] * self.n_obj
-
-    def evaluate(self, x):
-        x = self._prepare_input(x)
-        xm = x[:, self.n_obj - 1:]
-        g = torch.sum(torch.pow(xm - 0.5, 2), dim=1)
-        return _dtlz_spherical_objectives(x, g, self.n_obj, alpha=self.alpha)
-
-
-class DTLZ5(BaseProblem):
-    def __init__(self, n_obj=3, n_dim=None):
-        self.n_obj = n_obj
-        self.n_dim = _default_dtlz_dimension(n_obj, 10) if n_dim is None else n_dim
-        if self.n_dim < self.n_obj:
-            raise ValueError("n_dim must be at least n_obj for DTLZ5.")
-        self.lbound = torch.zeros(self.n_dim).float()
-        self.ubound = torch.ones(self.n_dim).float()
-
-        self.ideal_point = torch.zeros(self.n_obj)
-        self.nadir_point = [2.0 ** (-(n_obj - max(i, 1) - 1) / 2.0) for i in range(n_obj)]
-
-    def evaluate(self, x):
-        x = self._prepare_input(x)
-        n_obj = self.n_obj
-        xm = x[:, self.n_obj - 1:]
-
-        g = torch.sum((xm - 0.5) ** 2, dim=1)
-
-        theta = x.new_zeros((len(x), n_obj - 1))
-        theta[:, 0] = x[:, 0] * np.pi / 2
-        if n_obj > 2:
-            theta[:, 1:] = (np.pi / (4 * (1 + g).unsqueeze(1))) * (1 + 2 * g.unsqueeze(1) * x[:, 1:n_obj - 1])
-
-        f = x.new_ones((len(x), n_obj)) * (1 + g).unsqueeze(1)
-        for i in range(n_obj):
-            for j in range(n_obj - i - 1):
-                f[:, i] *= torch.cos(theta[:, j])
-            if i != 0:
-                f[:, i] *= torch.sin(theta[:, n_obj - i - 1])
-
-        return f
-
-
-class DTLZ6(BaseProblem):
-    def __init__(self, n_obj=3, n_dim=None):
-        self.n_obj = n_obj
-        self.n_dim = _default_dtlz_dimension(n_obj, 10) if n_dim is None else n_dim
-        if self.n_dim < self.n_obj:
-            raise ValueError("n_dim must be at least n_obj for DTLZ6.")
-        self.lbound = torch.zeros(self.n_dim).float()
-        self.ubound = torch.ones(self.n_dim).float()
-
-        self.ideal_point = torch.zeros(self.n_obj)
-        self.nadir_point = [2.0 ** (-(n_obj - max(i, 1) - 1) / 2.0) for i in range(n_obj)]
-    def evaluate(self, x):
-        x = self._prepare_input(x)
-        n_obj = self.n_obj
-
-        xm = x[:, n_obj - 1:]
-        g = torch.sum(xm ** 0.1, dim=1)
-
-        theta = x.new_zeros((len(x), n_obj - 1))
-        theta[:, 0] = x[:, 0] * np.pi / 2
-        if n_obj > 2:
-            theta[:, 1:] = (np.pi / (4 * (1 + g).unsqueeze(1))) * (1 + 2 * g.unsqueeze(1) * x[:, 1:n_obj - 1])
-
-        f = x.new_ones((len(x), n_obj)) * (1 + g).unsqueeze(1)
-        for i in range(n_obj):
-            for j in range(n_obj - i - 1):
-                f[:, i] *= torch.cos(theta[:, j])
-            if i != 0:
-                f[:, i] *= torch.sin(theta[:, n_obj - i - 1])
-
-        return f
 
 
 class DTLZ7(BaseProblem):

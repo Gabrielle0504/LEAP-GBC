@@ -1,7 +1,6 @@
 function ReferencePF = generate_reference_pf(problemName,M,D,sampleCount,platemoRoot)
 %GENERATE_REFERENCE_PF Return PlatEMO's full-dimensional true PF sample.
-% The result is projected by Python only after generation, matching the
-% reference construction used by the Pang baseline.
+% Generated references are used only for offline full-dimensional reporting.
 
     if nargin < 5
         platemoRoot = '';
@@ -16,6 +15,9 @@ function ReferencePF = generate_reference_pf(problemName,M,D,sampleCount,platemo
     % PlatEMO class files use upper-case benchmark names.  This matters on
     % Linux even though MATLAB on Windows accepts the lower-case CLI names.
     requestedProblem = upper(char(problemName));
+    if ~ismember(requestedProblem, {'DTLZ2', 'DTLZ7'})
+        error('generate_reference_pf:UnsupportedProblem', 'Only DTLZ2 and DTLZ7 are part of this release.');
+    end
 
     rng(1,'twister');
     Problem = feval(requestedProblem,'M',double(M),'D',double(D));

@@ -17,3 +17,16 @@ Validation was performed on the isolated release before upload. Validation input
 | Credential patterns and historical server imports in the release | No matches |
 
 The synthetic archive validates the completion path and its equivalence to the frozen implementation. It is not a new benchmark result. MATLAB Engine was unavailable in the validation environments, so native PlatEMO search, the 531-case sweep and on-demand MATLAB reference generation were not executed here. They require the documented external installation. These checks do not claim a rerun of the published experiment or reproduction of RTX 4090 timings.
+
+## Verification after mainline pruning
+
+The follow-up cleanup was checked against pre-cleanup commit `43cff2a`:
+
+- All 25 formal problem configurations produced identical objective tensors for the same fixed decision samples; bounds and dimensions also matched.
+- The 72 retained Python definitions outside the intentionally changed registry/configuration were semantically identical. Nine retained MATLAB objective/helper methods were textually identical.
+- Reusing the original CPU model produced array-equal proposals, query preferences and strict-budget archives, with unchanged HV.
+- Fresh CPU and CUDA training/completion runs produced array-equal saved archives compared with their respective pre-cleanup runs. The diagnostic ledger remained 400 matched FE, 407 actual FE, 80 completion evaluations and a strict prefix of 73, producing 392 archive points.
+- CPU offline metrics and figure generation passed. All distributed Python modules imported successfully, and the removed problem families were rejected by configuration validation and the problem registry.
+- The 75-group, 531-run matrix and remaining fixed RE reference data were preserved. Syntax checks, CLI help, release hashes and Git whitespace checks passed.
+
+Native MATLAB/PlatEMO execution remains outside this validation because MATLAB Engine was unavailable. The MATLAB checks above compare retained source; they do not claim a complete benchmark rerun.

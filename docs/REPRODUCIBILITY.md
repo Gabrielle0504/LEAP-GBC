@@ -4,7 +4,7 @@
 
 The algorithm is derived from the source frozen for the 2026-11-24 LEAP-GBC experiment. `docs/original_source_manifest.json` records the historical source hashes. The release manifest records the actual current distribution. They describe different files after orchestration cleanup and must not be used interchangeably.
 
-The official benchmark matrix is `configs/benchmark.json`: DTLZ2/DTLZ7 with 2–9 objectives and nine RE tasks, each with NSGA-II/NSGA-III/MOEA/D. The 24 twenty-seed groups and 51 one-seed groups total 531 runs. Seeds start at 101. The total budget is 91,000 FE with population 91, except RE21 with 100,000 FE and population 100. Default DTLZ2 and DTLZ7 decision dimensions are M+9 and M+19.
+The official benchmark matrix is `configs/benchmark.json`: DTLZ2/DTLZ7 with 2–9 objectives and nine RE tasks, each with NSGA-II/NSGA-III/MOEA/D. The 24 twenty-seed groups and 51 one-seed groups total 531 runs. Seeds start at 101. The total budget is 91,000 FE with population 91, except RE21 with 100,000 FE and population 100. Default DTLZ2 and DTLZ7 decision dimensions are M+9 and M+19. The Python registry, CLI and MATLAB bridge accept only these released problem families.
 
 The nominal split is 80:20. Completion uses a 50,000-target pool, batches of 256, geometry-only region weights equal to one, leaf size 64, support blocks of 16,384 and 14 query threads. Training uses the configuration in `leap/config.py`: a 1,024-wide model, AdamW, up to 200 main epochs with validation stopping and up to 15 fine-tuning epochs. The model is trained once on the initial archive and held fixed during completion. Thread count, device, config, model hash and source-manifest hash are recorded.
 
@@ -25,7 +25,7 @@ Duplicated, dominated and nonfinite model proposals consume FE. Final admission 
 
 Search, training, target selection and archive admission never read reference Pareto fronts. `python -m reporting.summarize --run <directory>` reads `strict_f` only after optimization. It writes metrics JSON/CSV and a Pareto preview. A preview of more than three objectives is explicitly labelled as the first-three-objective projection.
 
-HV uses the fixed ideal/nadir values and reference vector (1.1, ..., 1.1); it is exact through three objectives and uses a seeded Sobol estimate above three. The offline report's full-dimensional IGD-infinity is the maximum, over fixed reference points, of the nearest normalized Euclidean distance to the strict archive. This is distinct from the historical projected IGD-infinity routines also present in `leap/metrics.py`.
+HV uses the fixed ideal/nadir values and reference vector (1.1, ..., 1.1); it is exact through three objectives and uses a seeded Sobol estimate above three. The offline report's full-dimensional IGD-infinity is the maximum, over fixed reference points, of the nearest normalized Euclidean distance to the strict archive.
 
 The shipped DTLZ `.dat` reference fronts have three columns. For another objective count, the reporter generates a full-dimensional fixed reference via PlatEMO `GetOptimum` with random seed 1 and saves it as `report_reference.npz`. This requires MATLAB Engine and PlatEMO on the reporting machine for the first report. Alternatively supply a fixed front and normalization files explicitly:
 

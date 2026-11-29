@@ -62,46 +62,6 @@ def validate_problem_consistency(
         )
 
 
-def run_platemo_algorithm(
-    engine,
-    algorithm_name: str,
-    problem_name: str,
-    population_size: int,
-    max_fe: int,
-    n_objectives: int,
-    n_dimensions: int,
-    platemo_root: str,
-    random_seed: int,
-    algorithm_parameters: Sequence[float] = (),
-) -> tuple[np.ndarray, ...]:
-    """Execute one native PlatEMO search through ``matlab/run_platemo.m``."""
-    import matlab
-
-    values = list(map(float, algorithm_parameters))
-    parameters = matlab.double([values]) if values else matlab.double([])
-    result = engine.run_platemo(
-        algorithm_name,
-        problem_name,
-        float(population_size),
-        float(max_fe),
-        float(n_objectives),
-        float(n_dimensions),
-        platemo_root,
-        parameters,
-        float(random_seed),
-        nargout=6,
-    )
-    x, f, c, history_x, history_f, history_fe = result
-    return (
-        np.asarray(x, dtype=float),
-        np.asarray(f, dtype=float),
-        np.asarray(c, dtype=float),
-        np.asarray(history_x, dtype=float),
-        np.asarray(history_f, dtype=float),
-        np.asarray(history_fe, dtype=float).reshape(-1),
-    )
-
-
 def run_platemo_algorithm_timed(
     engine,
     algorithm_name: str,

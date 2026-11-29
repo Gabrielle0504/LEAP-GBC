@@ -42,7 +42,11 @@ function [X, F, C, HistoryX, HistoryF, HistoryFE, HistoryTime] = run_platemo(alg
     % optimizer adapter. Evaluation logging is implemented by the problem.
     algorithmHandle = str2func(char(algorithmName));
     requestedProblem = upper(char(problemName));
-    if ismember(requestedProblem, {'DTLZ1', 'DTLZ2', 'DTLZ3', 'DTLZ4', 'DTLZ5', 'DTLZ6', 'DTLZ7'})
+    supportedProblems = {'DTLZ2', 'DTLZ7', 'RE21', 'RE31', 'RE32', 'RE34', 'RE35', 'RE37', 'RE41', 'RE61', 'RE91'};
+    if ~ismember(requestedProblem, supportedProblems)
+        error('run_platemo:UnsupportedProblem', 'Problem is outside the released benchmark: %s', requestedProblem);
+    end
+    if ismember(requestedProblem, {'DTLZ2', 'DTLZ7'})
         problemHandle = str2func(['Logged', requestedProblem]);
     else
         problemHandle = str2func(char(problemName));

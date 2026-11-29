@@ -162,19 +162,6 @@ def objectives_to_preferences(
     return preferences, ideal, nadir
 
 
-def merge_nondominated(
-    base_x: np.ndarray,
-    base_f: np.ndarray,
-    model_x: np.ndarray,
-    model_f: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Merge EA/model evaluations and retain an objective-unique first front."""
-    completed_x, completed_f, sources, _ = merge_and_classify_candidates(
-        base_x, base_f, model_x, model_f
-    )
-    return completed_x, completed_f, sources
-
-
 def merge_and_classify_candidates(
     base_x: np.ndarray,
     base_f: np.ndarray,
@@ -228,13 +215,3 @@ def merge_and_classify_candidates(
     surviving_model = surviving_model[surviving_model >= 0]
     statuses[surviving_model] = "model_nondominated"
     return all_x[front], all_f[front], sources[front], statuses
-
-
-def classify_model_candidates(
-    base_x: np.ndarray,
-    base_f: np.ndarray,
-    model_x: np.ndarray,
-    model_f: np.ndarray,
-) -> np.ndarray:
-    """Label model evaluations using finite, duplicate, and dominance checks."""
-    return merge_and_classify_candidates(base_x, base_f, model_x, model_f)[3]

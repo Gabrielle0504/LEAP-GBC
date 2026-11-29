@@ -67,7 +67,7 @@ python run_leap_gbc.py run --problem dtlz2 --ea-only --output results/pure_ea
 
 ## Formal benchmark
 
-The final matrix contains DTLZ2 and DTLZ7 at 2–9 objectives and RE21, RE31, RE32, RE34, RE35, RE37, RE41, RE61 and RE91, using NSGA-II, NSGA-III and MOEA/D. Twenty-four groups use seeds 101–120; the remaining 51 use seed 101, for 531 runs. RE91 is the deterministic nominal variant.
+The final matrix contains DTLZ2 and DTLZ7 at 2–9 objectives and RE21, RE31, RE32, RE34, RE35, RE37, RE41, RE61 and RE91, using NSGA-II, NSGA-III and MOEA/D. Twenty-four groups use seeds 101–120; the remaining 51 use seed 101, for 531 runs. RE91 is the deterministic nominal variant. The CLI accepts these released problem families.
 
 ```bash
 python run_leap_gbc.py benchmark --output results/benchmark --skip-completed

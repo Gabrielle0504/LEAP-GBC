@@ -20,6 +20,7 @@ COMPLETION_METHOD = "LEAP-GBC"
 COMPARISON_POPULATION_SIZE = 91
 COMPARISON_TOTAL_FE_BUDGET = 91_000
 IGD_INFINITY_REFERENCE_SAMPLES = 50_000
+SUPPORTED_PROBLEMS = ("dtlz2", "dtlz7", "re21", "re31", "re32", "re34", "re35", "re37", "re41", "re61", "re91")
 ALLOWED_EA_FILL_SPLITS = ("50:50", "60:40", "70:30", "80:20", "90:10")
 
 
@@ -124,6 +125,8 @@ class ExperimentConfig:
             raise ValueError("algorithms must contain at least one non-empty PlatEMO algorithm name")
         if not self.problems or any(not value.strip() for value in self.problems):
             raise ValueError("problems must contain at least one non-empty problem name")
+        if any(value.lower() not in SUPPORTED_PROBLEMS for value in self.problems):
+            raise ValueError(f"problems must be drawn from {SUPPORTED_PROBLEMS}")
         if self.n_objectives is not None and self.n_objectives < 2:
             raise ValueError("n_objectives must be at least 2")
         if self.runs <= 0:

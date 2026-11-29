@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, fields, replace
+from dataclasses import asdict, fields
 import json
 from pathlib import Path
 import platform
-import sys
 import time
 
+from leap.config import SUPPORTED_PROBLEMS
 from leap.io import ROOT, file_hash, read, write
 
 
@@ -202,7 +202,7 @@ def main(argv=None):
     modes = parser.add_subparsers(dest="action", required=True)
     modes.add_parser("verify", help="Verify the release source and reference-data hashes")
     run = modes.add_parser("run", help="Run native EA search followed by LEAP-GBC")
-    run.add_argument("--problem", default="dtlz2")
+    run.add_argument("--problem", type=str.lower, choices=SUPPORTED_PROBLEMS, default="dtlz2")
     run.add_argument("--algorithm", choices=("NSGAII", "NSGAIII", "MOEAD"), default="NSGAII")
     run.add_argument("--n-objectives", type=int, default=None)
     run.add_argument("--max-fe", type=int)

@@ -18,9 +18,6 @@ classdef REProblemBase < PROBLEM
                     obj.M = 2; obj.D = 4;
                     obj.lower = [1 sqrt(2) sqrt(2) 1];
                     obj.upper = [3 3 3 3];
-                case 'RE24'
-                    obj.M = 2; obj.D = 2;
-                    obj.lower = [0.5 0.5]; obj.upper = [4 50];
                 case 'RE31'
                     obj.M = 3; obj.D = 3;
                     obj.lower = [1e-5 1e-5 1]; obj.upper = [100 100 3];
@@ -41,10 +38,6 @@ classdef REProblemBase < PROBLEM
                     obj.M = 4; obj.D = 7;
                     obj.lower = [0.5 0.45 0.5 0.5 0.875 0.4 0.4];
                     obj.upper = [1.5 1.35 1.5 1.5 2.625 1.2 1.2];
-                case 'RE42'
-                    obj.M = 4; obj.D = 6;
-                    obj.lower = [150 20 13 10 14 0.63];
-                    obj.upper = [274.32 32.31 25 11.71 18 0.75];
                 case 'RE61'
                     obj.M = 6; obj.D = 3;
                     obj.lower = [0.01 0.01 0.01]; obj.upper = [0.45 0.1 0.1];
@@ -60,14 +53,12 @@ classdef REProblemBase < PROBLEM
             name = upper(class(obj));
             switch name
                 case 'RE21', PopObj = obj.re21(x);
-                case 'RE24', PopObj = obj.re24(x);
                 case 'RE31', PopObj = obj.re31(x);
                 case 'RE32', PopObj = obj.re32(x);
                 case 'RE34', PopObj = obj.re34(x);
                 case 'RE35', PopObj = obj.re35(x);
                 case 'RE37', PopObj = obj.re37(x);
                 case 'RE41', PopObj = obj.re41(x);
-                case 'RE42', PopObj = obj.re42(x);
                 case 'RE61', PopObj = obj.re61(x);
                 otherwise, error('REProblemBase:UnknownProblem','Unsupported RE class %s.',name);
             end
@@ -80,27 +71,11 @@ classdef REProblemBase < PROBLEM
             v = sum(max(0,-G),2);
         end
 
-        function y = nearest(~, values, x)
-            values = values(:)';
-            x = x(:);
-            [~,idx] = min(abs(x-values),[],2);
-            y = values(idx(:));
-            y = y(:);
-        end
-
         function F = re21(obj,x)
             F = 10; E = 2e5; L = 200;
             f1 = L*(2*x(:,1)+sqrt(2)*x(:,2)+sqrt(x(:,3))+x(:,4));
             f2 = F*L/E*(2./x(:,1)+2*sqrt(2)./x(:,2)-2*sqrt(2)./x(:,3)+2./x(:,4));
             F = [f1 f2]; %#ok<NASGU>
-        end
-
-        function F = re24(obj,x)
-            x1=x(:,1); x2=x(:,2); E=700000;
-            f1=x1+120*x2; sigmaB=4500./(x1.*x2); tau=1800./x2;
-            delta=562000./(E*x1.*x2.^2); sigmaK=E*x1.^2/100;
-            g1=1-sigmaB/700; g2=1-tau/450; g3=1-delta/1.5; g4=1-sigmaB./sigmaK;
-            F=[f1 obj.violation(g1,g2,g3,g4)];
         end
 
         function F = re31(obj,x)
@@ -169,55 +144,6 @@ classdef REProblemBase < PROBLEM
             g9=9.9-vmbp;
             g10=15.7-vfd;
             F=[f1 f2 f3 obj.violation(g1,g2,g3,g4,g5,g6,g7,g8,g9,g10)];
-        end
-
-        function F = re42(obj,x)
-            L=x(:,1);
-            B=x(:,2);
-            D=x(:,3);
-            T=x(:,4);
-            Vk=x(:,5);
-            CB=x(:,6);
-            dispv=1.025*L.*B.*T.*CB;
-            V=0.5144*Vk;
-            g=9.8065;
-            Fn=V./sqrt(g*L);
-            aa=4977.06*CB.^2-8105.61*CB+4456.51;
-            bb=-10847.2*CB.^2+12817*CB-6960.32;
-            power=dispv.^(2/3).*Vk.^3./(aa+bb.*Fn);
-            outfit=L.^0.8.*B.^0.6.*D.^0.3.*CB.^0.1;
-            steel=0.034*L.^1.7.*B.^0.7.*D.^0.4.*CB.^0.5;
-            mach=0.17*power.^0.9;
-            light=steel+outfit+mach;
-            ship=1.3*(2000*steel.^0.85+3500*outfit+2400*power.^0.8);
-            cap=0.2*ship;
-            DWT=dispv-light;
-            running=40000*DWT.^0.3;
-            sea=5000/24*Vk;
-            daily=0.19*power*24/1000+0.2;
-            fuel=1.05.*daily.*sea.*100;
-            port=6.3*DWT.^0.8;
-            cargo=DWT-daily.*(sea+5)-2*sqrt(DWT);
-            portdays=2*(cargo/8000+0.5);
-            rtpa=350./(sea+portdays);
-            annual=cap+running+(fuel+port).*rtpa;
-            annualCargo=cargo.*rtpa;
-            f1=annual./annualCargo;
-            f2=light;
-            f3=-annualCargo;
-            KB=0.53*T;
-            BMT=((0.085*CB-0.002).*B.^2)./(T.*CB);
-            KG=1+0.52*D;
-            g1=L./B-6;
-            g2=-L./D+15;
-            g3=-L./T+19;
-            g4=0.45*DWT.^0.31-T;
-            g5=0.7*D+0.7-T;
-            g6=500000-DWT;
-            g7=DWT-3000;
-            g8=0.32-Fn;
-            g9=KB+BMT-KG-0.07*B;
-            F=[f1 f2 f3 obj.violation(g1,g2,g3,g4,g5,g6,g7,g8,g9)];
         end
 
         function F = re61(obj,x)
