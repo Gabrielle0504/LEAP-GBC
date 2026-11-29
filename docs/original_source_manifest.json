@@ -1,0 +1,30 @@
+{
+  "method": "LEAP-GBC",
+  "formal_name": "LEAP with Geometry-Guided Batched Completion",
+  "frozen_on": "2026-11-25",
+  "benchmark_source": "results/stage2/analysis/leap_gbc_benchmark_20261124/source/source.tar",
+  "benchmark_source_sha256": "abdf73aaddbb8aaf10ed4f2aa95cafaade1fe1e286ea7bcd8f1cc45ece5edcd6",
+  "core_modules": 15,
+  "paired_trials": 531,
+  "problem_ea_groups": 75,
+  "files": {
+    "leap/__init__.py": "cca99b9394ccb4d4246015972aee657e234350727909147b0154ceaefdfc63e2",
+    "leap/archive.py": "12cca42b3f247bde6eccef02b76a8d4133fdb903d860f77064c1a192db308695",
+    "leap/artifacts.py": "b2e8e6f2afd4333722b807a9023dbf2f6126e3c107fb07312307a28ca2e7f81b",
+    "leap/batched_completion.py": "9decc30c2b1c2dd5d768a0e8fbb4b244f4ca5ee8ef74b0cbe6884dc4fe6dd2f7",
+    "leap/candidate_validation.py": "86100d15bbc4a3c67a6899e0bdca9b4ee347e4377dad0cce88d0d3d721c0b432",
+    "leap/config.py": "e7c01e6c81ac6ad3cc424b74ed9b42bb151b48279475fe717683c540980f5712",
+    "leap/exact_neighbors.py": "dd1df2a8957ee1283c6c4fd3caa63e2691b95c5d13990208cf74479e9bb74d38",
+    "leap/execution.py": "4164593123f9f4a26beed9d5213a1604e83e749397a9984aeff8c8976bbb61ae",
+    "leap/holes.py": "f9e9c477ea779a07f5088c67937378803ea816b1904e71654dc8c5c6a4e7aecf",
+    "leap/local_refinement.py": "7aadf0468ceea2935e45810a3cb85569dc0200f2c0f7367ddee4954f8d2ee24d",
+    "leap/metrics.py": "9cec0263dca7ed38b95187e47297203678c31a085b32ebfe8432e19ecaae4d15",
+    "leap/modeling.py": "f5f1f262077ffad2df23d25699fb0b3440058464eda4446befc8391d31d66dff",
+    "leap/platemo.py": "f893dcceb6925cd191e8d07d551345a94fa7453f142824ac406cec7c6f0bf8d7",
+    "leap/problems.py": "58f48cc1ad313e5ebf623180b58d62c0da47554dbdb3aa0119eeebbd65a6d2f2",
+    "leap/runner.py": "e6eae6aad8c1f87f4467db69cb4ea85db36ba645f5461df284c0c1cf78d11bc9",
+    "protocol.py": "47bf72cff4fde0973e74e88f0df9a9d57796d42c5e66e1461787579f23fb8c80",
+    "release.json": "22973c3be75e2d63b1ed056f9b26443cc2a63fd1f77e344d97754596abbeddbe",
+    "worker.py": "57a129a2d617378e336f6126526ce4d8f7fce8e82e58de52d246a604e3f1a4ef"
+  }
+}

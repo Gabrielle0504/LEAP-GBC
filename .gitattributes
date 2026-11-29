@@ -1,0 +1,7 @@
+* text eol=lf
+*.dat -text whitespace=-blank-at-eol
+*.npz binary
+*.mat binary
+*.png binary
+*.pdf binary
+*.pptx binary

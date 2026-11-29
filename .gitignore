@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+build/
+dist/
+results/
+*.log
+*.asv
+*.mex*
+.DS_Store
+Thumbs.db

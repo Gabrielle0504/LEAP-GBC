@@ -1,0 +1,59 @@
+{
+  "problem": "RE91 nominal, deterministic",
+  "objectives": 9,
+  "decision_variables": 7,
+  "fixed_means_x8_to_x11": [
+    0.345,
+    0.192,
+    0.0,
+    0.0
+  ],
+  "official_definition": "https://github.com/ryojitanabe/reproblems",
+  "approximate_reference": true,
+  "uses_experiment_outputs": false,
+  "anchors": "Box corners and the stationary x2 of f5 for each other-coordinate corner",
+  "sobol_seed": 20261117,
+  "sobol_power": 13,
+  "reference_direction_partitions": 4,
+  "generations": 301,
+  "independent_optimizers": [
+    {
+      "algorithm": "NSGA3",
+      "seed": 701,
+      "n_eval": 148995
+    },
+    {
+      "algorithm": "NSGA3",
+      "seed": 907,
+      "n_eval": 148995
+    },
+    {
+      "algorithm": "RVEA",
+      "seed": 701,
+      "n_eval": 148995
+    },
+    {
+      "algorithm": "RVEA",
+      "seed": 907,
+      "n_eval": 148995
+    }
+  ],
+  "unique_decision_pool_size": 9568,
+  "nondominated_pool_size": 5356,
+  "reference_points": 4500,
+  "subsampling": "Keep objective extremes, then greedily maximize nearest distance in normalized objective space",
+  "ideal": "Objective minima over nominal analytic anchors",
+  "nadir": "Coordinate maxima of the nondominated pool, estimated",
+  "software": {
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "torch": "2.7.1+cu128",
+    "pymoo": "0.6.1.1"
+  },
+  "sha256": {
+    "ParetoFront/RE91.dat": "128d5461fc9b5f70465f091fcf62b716d1dd5a0beaa4c6065ac7db47051f0731",
+    "ideal_nadir_points/ideal_point_RE91.dat": "2584af2cce94c12535ca38e1743889b6abd373c8a677c64a3379463dfb3828a5",
+    "ideal_nadir_points/nadir_point_RE91.dat": "d9e38bbfce2709ca4ae9d73c85c833493e7687e39dfa0584fc4a604002f25729",
+    "reference_provenance/RE91_nominal_decisions.npz": "4d7265fff086597eab58d9c6e643e9954d513b06e27a911c3aceb74da0b885db"
+  }
+}
