@@ -4,9 +4,17 @@
 
 The algorithm is derived from the source frozen for the 2026-11-24 LEAP-GBC experiment. `docs/original_source_manifest.json` records the historical source hashes. The release manifest records the actual current distribution. They describe different files after orchestration cleanup and must not be used interchangeably.
 
-The official benchmark matrix is `configs/benchmark.json`: DTLZ2/DTLZ7 with 2–9 objectives and nine RE tasks, each with NSGA-II/NSGA-III/MOEA/D. The 24 twenty-seed groups and 51 one-seed groups total 531 runs. Seeds start at 101. The total budget is 91,000 FE with population 91, except RE21 with 100,000 FE and population 100. Default DTLZ2 and DTLZ7 decision dimensions are M+9 and M+19. The Python registry, CLI and MATLAB bridge accept only these released problem families.
+The official benchmark matrix is `configs/benchmark.json`: DTLZ2/DTLZ7 with 2–9 objectives and nine RE tasks, each with NSGA-II/NSGA-III/MOEA/D. The 24 twenty-seed groups and 51 one-seed groups total 531 runs. Seeds start at 101. The total budget is uniformly 100,000 FE for every problem and objective count. Population size remains 91, except RE21 with population 100. Default DTLZ2 and DTLZ7 decision dimensions are M+9 and M+19. The Python registry, CLI and MATLAB bridge accept only these released problem families.
 
-The nominal split is 80:20. Completion uses a 50,000-target pool, batches of 256, geometry-only region weights equal to one, leaf size 64, support blocks of 16,384 and 14 query threads. Training uses the configuration in `leap/config.py`: a 1,024-wide model, AdamW, up to 200 main epochs with validation stopping and up to 15 fine-tuning epochs. The model is trained once on the initial archive and held fixed during completion. Thread count, device, config, model hash and source-manifest hash are recorded.
+The nominal split is 80:20: 80,000 EA FE and 20,000 completion FE under the standard budget. Completion uses a 50,000-target pool, batches of 256, geometry-only region weights equal to one, leaf size 64, support blocks of 16,384 and 14 query threads. Training uses the configuration in `leap/config.py`: a 1,024-wide model, AdamW, up to 200 main epochs with validation stopping and up to 15 fine-tuning epochs. The model is trained once on the initial archive and held fixed during completion. Thread count, device, config, model hash and source-manifest hash are recorded.
+
+## Uniform budget and historical results
+
+The standard default is defined by `COMPARISON_TOTAL_FE_BUDGET` in `leap/config.py`. For `run`, explicit `--max-fe` overrides the configuration JSON, which overrides that default. The benchmark launcher reads its shared budget from `configs/benchmark.json` and passes it explicitly to every case; `benchmark --max-fe` overrides that shared value for a separate sensitivity experiment. The standard has no target-count scaling rule or RE21 FE exception. The decision-dimension fallback is opt-in through an explicit `max_fe: null` in a custom configuration.
+
+The new protocol uses 100,000 FE for the main study, with optional separate 50,000- and 200,000-FE sensitivity runs. This uniform budget is a study design choice for equal-cost method comparisons. Keep a separate output root for each budget, use paired seeds across compared methods, and execute a complete independent 80:20 search/completion pipeline at each budget. Within each problem, keep population size and other parameters fixed across budgets. `--skip-completed` rejects an existing completed run with a different FE budget instead of silently reusing it.
+
+Historical results used 91,000 FE for all retained problems except RE21 at 100,000 FE. Those results, timing measurements and receipts remain historical; changing this release does not convert them into 100,000-FE experiments. The 75 groups and 531 case identities are retained as a schedule for new runs, not evidence that the new uniform-budget experiments have already completed. `complete` retains the explicit FE configuration of its saved input, including historical/custom budgets.
 
 ## Strict FE accounting
 
@@ -17,7 +25,7 @@ Native PlatEMO algorithms may complete the current offspring batch after crossin
 - Report the strict archive after the first B-E proposals, merged with the initial archive.
 - Record actual executed work E+F separately from the matched-budget count B.
 
-For example, with B=91,000, A=72,800 and E=72,811, execute 18,200 completion evaluations and report the prefix of 18,189. Actual work is 91,011 FE. The initial population is included in the EA ledger. Diagnostic consistency evaluations check Python/MATLAB agreement outside the optimization ledger, matching the historical validation convention.
+For example, with B=100,000, A=80,000 and E=80,011, execute 20,000 completion evaluations and report the prefix of 19,989. Actual work is 100,011 FE. The initial population is included in the EA ledger. Diagnostic consistency evaluations check Python/MATLAB agreement outside the optimization ledger, matching the historical validation convention.
 
 Duplicated, dominated and nonfinite model proposals consume FE. Final admission requires finite decisions/objectives, objective-vector uniqueness and nondominance; empirical direction/support diagnostics are retained for interpretation. A diagnostic flag does not independently reject an otherwise admissible archive point.
 

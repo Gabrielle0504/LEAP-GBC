@@ -13,7 +13,7 @@ run_leap_gbc.py       Run, save an EA input, complete it, or run the benchmark
 leap/                Geometry, training, local refinement and exact archive merging
 matlab/              Native PlatEMO bridge and logged DTLZ/RE definitions
 data/                Fixed offline reference fronts and ideal/nadir points
-configs/benchmark.json  The frozen 75-group / 531-run experiment matrix
+configs/benchmark.json  The 100,000-FE, 75-group / 531-run benchmark matrix
 reporting/summarize.py   Offline metrics and a Pareto-front preview
 RELEASE_MANIFEST.json    SHA-256 checksums of the distributed files
 ```
@@ -48,7 +48,7 @@ python run_leap_gbc.py run --problem dtlz2 --n-objectives 3 --algorithm NSGAII -
 python -m reporting.summarize --run results/dtlz2_nsga2
 ```
 
-Each output directory must be new. The defaults are population 91, total budget 91,000 FE, an 80:20 nominal split, completion batches of 256, AdamW and 14 query threads. RE21 uses population 100 and 100,000 FE. Change `--max-fe`, `--population-size`, `--threads`, `--device` or supply an `ExperimentConfig` JSON with `--config` for a different setting.
+Each output directory must be new. Every released problem and objective count uses a default total budget of 100,000 FE: 80,000 for the EA archive and 20,000 for nominal completion. The defaults are population 91, completion batches of 256, AdamW and 14 query threads. RE21 retains population 100 and uses the same 100,000-FE budget. Change `--max-fe`, `--population-size`, `--threads`, `--device` or supply an `ExperimentConfig` JSON with `--config` for a different setting.
 
 To separate MATLAB search from GPU completion:
 
@@ -67,14 +67,18 @@ python run_leap_gbc.py run --problem dtlz2 --ea-only --output results/pure_ea
 
 ## Formal benchmark
 
-The final matrix contains DTLZ2 and DTLZ7 at 2–9 objectives and RE21, RE31, RE32, RE34, RE35, RE37, RE41, RE61 and RE91, using NSGA-II, NSGA-III and MOEA/D. Twenty-four groups use seeds 101–120; the remaining 51 use seed 101, for 531 runs. RE91 is the deterministic nominal variant. The CLI accepts these released problem families.
+The unified-budget matrix contains DTLZ2 and DTLZ7 at 2–9 objectives and RE21, RE31, RE32, RE34, RE35, RE37, RE41, RE61 and RE91, using NSGA-II, NSGA-III and MOEA/D. Twenty-four groups use seeds 101–120; the remaining 51 use seed 101, for 531 runs. RE91 is the deterministic nominal variant. The CLI accepts these released problem families.
 
 ```bash
 python run_leap_gbc.py benchmark --output results/benchmark --skip-completed
 python run_leap_gbc.py benchmark --ea-only --output results/benchmark --skip-completed
 ```
 
-Use `--algorithm NSGAII` to run one backbone. Incomplete output directories are retained for inspection and must be moved aside before retrying. `--skip-completed` skips only identity- and checksum-matching completed runs.
+For budget sensitivity experiments, `benchmark --max-fe 50000` or `benchmark --max-fe 200000` applies that total budget uniformly to every selected case. Use a different `--output` directory for each budget; each run executes its own complete 80:20 pipeline.
+
+Use `--algorithm NSGAII` to run one backbone. Incomplete output directories are retained for inspection and must be moved aside before retrying. `--skip-completed` skips only completed runs matching the requested identity, total FE budget and checksum.
+
+The 100,000-FE protocol is a new experimental setting. Historical runs used 91,000 FE except RE21 at 100,000 FE; their results and receipts retain those original budgets. The new 531-case matrix must be rerun to obtain results under the uniform budget. Completing a saved EA input honors its archived explicit configuration.
 
 ## Output and budget
 

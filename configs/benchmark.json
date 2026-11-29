@@ -1,9 +1,8 @@
 {
-  "description": "Final 25-problem, three-EA benchmark; paired seeds start at 101.",
+  "description": "Uniform 100,000-FE benchmark: 25 problem configurations, three EAs; paired seeds start at 101.",
   "seed": 101,
   "population_size": 91,
-  "total_fe": 91000,
-  "RE21_total_fe": 100000,
+  "total_fe": 100000,
   "RE21_population_size": 100,
   "groups": {
     "DTLZ2_2obj__NSGAII": 1,

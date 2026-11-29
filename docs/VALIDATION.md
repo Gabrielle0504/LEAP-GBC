@@ -30,3 +30,12 @@ The follow-up cleanup was checked against pre-cleanup commit `43cff2a`:
 - The 75-group, 531-run matrix and remaining fixed RE reference data were preserved. Syntax checks, CLI help, release hashes and Git whitespace checks passed.
 
 Native MATLAB/PlatEMO execution remains outside this validation because MATLAB Engine was unavailable. The MATLAB checks above compare retained source; they do not claim a complete benchmark rerun.
+
+## Uniform 100,000-FE protocol checks
+
+- The dataclass default, command-line fallback and benchmark metadata agree on 100,000 total FE. All 25 released problem configurations resolve to an 80,000/20,000 split under the standard settings.
+- With MATLAB search and completion stubbed, the actual CLI dispatched all 531 cases with the requested common budget at 50,000, 100,000 and 200,000 FE. An altered benchmark metadata budget also propagated to every case. These checks validate orchestration, not completed optimization runs.
+- Pure-EA dispatch uses the same 100,000-FE total. Explicit command-line budgets override configuration-file budgets, and configuration files override the generic default.
+- A completed 91,000-FE run is rejected when resuming the 100,000-FE benchmark; a matching-budget, identity- and checksum-matching run is skipped.
+- Completion of the existing 400-FE diagnostic input retained its explicit 320/80 allocation, and its freshly generated CPU arrays/checkpoint matched the pre-change output. Historical experiment inputs and results were not rewritten.
+- Syntax, CLI help, release-manifest checks and Git whitespace checks passed. The newly standardized full 100,000-FE MATLAB/PlatEMO benchmark has not been executed here.

@@ -1,6 +1,6 @@
 """Single editable configuration source for fill-then-judge experiments.
 
-Edit ``DEFAULT_CONFIG`` below, then run ``python -m leap.config`` to
+Edit the ``ExperimentConfig`` defaults below, then run ``python -m leap.config`` to
 validate and print the effective configuration.  Command-line options in
 ``run_leap_gbc.py`` may still override these defaults for one run.
 """
@@ -18,7 +18,7 @@ NUMERICAL_EPSILON = 1e-12
 NONDOMINATED_CHUNK_SIZE = 512
 COMPLETION_METHOD = "LEAP-GBC"
 COMPARISON_POPULATION_SIZE = 91
-COMPARISON_TOTAL_FE_BUDGET = 91_000
+COMPARISON_TOTAL_FE_BUDGET = 100_000
 IGD_INFINITY_REFERENCE_SAMPLES = 50_000
 SUPPORTED_PROBLEMS = ("dtlz2", "dtlz7", "re21", "re31", "re32", "re34", "re35", "re37", "re41", "re61", "re91")
 ALLOWED_EA_FILL_SPLITS = ("50:50", "60:40", "70:30", "80:20", "90:10")
@@ -39,6 +39,7 @@ class ExperimentConfig:
     population_size: Optional[int] = COMPARISON_POPULATION_SIZE
     population_size_per_dimension: int = 100
     max_fe: Optional[int] = COMPARISON_TOTAL_FE_BUDGET
+    # Opt-in custom fallback, used only when max_fe is explicitly None.
     max_fe_per_dimension: int = 10000
     algorithm_parameters: tuple[float, ...] = ()
     platemo_root: str = os.environ.get("PLATEMO_ROOT", "")

@@ -8,7 +8,7 @@ from pathlib import Path
 import platform
 import time
 
-from leap.config import SUPPORTED_PROBLEMS
+from leap.config import COMPARISON_TOTAL_FE_BUDGET, SUPPORTED_PROBLEMS
 from leap.io import ROOT, file_hash, read, write
 
 
@@ -214,9 +214,10 @@ def main(argv=None):
     run.add_argument("--search-only", action="store_true", help="Save the 80%% EA prefix for later completion")
     replay = modes.add_parser("complete", help="Complete a portable EA input produced by run --search-only")
     replay.add_argument("--input", type=Path, required=True)
-    suite = modes.add_parser("benchmark", help="Run the frozen 531-case benchmark matrix")
+    suite = modes.add_parser("benchmark", help="Run the 531-case benchmark with a shared FE budget")
     suite.add_argument("--platemo-root")
     suite.add_argument("--ea-only", action="store_true")
+    suite.add_argument("--max-fe", type=int, help="Override the shared total FE budget for a separate sensitivity experiment")
     suite.add_argument("--algorithm", choices=("NSGAII", "NSGAIII", "MOEAD"))
     suite.add_argument("--skip-completed", action="store_true")
     for sub in (run, replay, suite):
@@ -232,6 +233,9 @@ def main(argv=None):
         return
     if args.action == "benchmark":
         matrix = read(ROOT / "configs/benchmark.json")
+        total_fe = args.max_fe if args.max_fe is not None else matrix["total_fe"]
+        if not isinstance(total_fe, int) or total_fe <= 0:
+            parser.error("The benchmark FE budget must be a positive integer")
         for group, count in sorted(matrix["groups"].items()):
             problem, algorithm = group.split("__")
             if args.algorithm and algorithm != args.algorithm:
@@ -243,11 +247,15 @@ def main(argv=None):
                     saved = read(folder / "summary.json")
                     if saved["seed"] != seed or saved["algorithm"] != algorithm or saved["problem"] != name.lower():
                         raise ValueError(f"Completed run identity mismatch: {folder}")
+                    if saved.get("matched_fe") != total_fe:
+                        raise ValueError(f"Completed run FE budget differs from {total_fe}: {folder}; choose a new output directory")
                     if file_hash(folder / "fronts.npz") != saved["front_sha256"]:
                         raise ValueError(f"Completed run checksum mismatch: {folder}")
                     continue
                 call = ["run", "--problem", name.lower(), "--n-objectives", objectives.removesuffix("obj"),
-                    "--algorithm", algorithm, "--seed", str(seed), "--output", str(folder),
+                    "--algorithm", algorithm, "--seed", str(seed), "--max-fe", str(total_fe),
+                    "--population-size", str(matrix["RE21_population_size"] if name.lower() == "re21" else matrix["population_size"]),
+                    "--output", str(folder),
                     "--threads", str(args.threads)]
                 if args.platemo_root:
                     call.extend(["--platemo-root", args.platemo_root])
@@ -262,7 +270,7 @@ def main(argv=None):
     configured = read(args.config) if args.config else {}
     config = configuration(args.config, algorithms=(args.algorithm,), problems=(args.problem,),
         n_objectives=args.n_objectives, seed=args.seed, runs=1, device=args.device, ea_only=False,
-        max_fe=args.max_fe if args.max_fe is not None else configured.get("max_fe", 100000 if args.problem.lower() == "re21" else 91000),
+        max_fe=args.max_fe if args.max_fe is not None else configured.get("max_fe", COMPARISON_TOTAL_FE_BUDGET),
         population_size=args.population_size if args.population_size is not None else configured.get("population_size", 100 if args.problem.lower() == "re21" else 91),
         platemo_root=args.platemo_root)
     check_device(config.device, args.threads)
