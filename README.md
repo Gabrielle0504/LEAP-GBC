@@ -16,7 +16,6 @@ data/                Fixed offline reference fronts and ideal/nadir points
 configs/benchmark.json  The 100,000-FE, 75-group / 531-run benchmark matrix
 reporting/summarize.py   Offline metrics and a Pareto-front preview for one run
 reporting/main_table.py  Paired seed ledger, paper tables and significance tests
-examples/                Small CPU input and a per-seed CSV header template
 RELEASE_MANIFEST.json    SHA-256 checksums of the distributed files
 ```
 
@@ -30,7 +29,7 @@ cd LEAP-GBC
 python -m pip install -e .
 ```
 
-Use a source checkout with Python 3.11+ and the NumPy, SciPy, PyTorch and Matplotlib dependencies declared in `pyproject.toml`. The CPU examples below were verified on 64-bit Windows with Python 3.11.11, NumPy 1.26.4, SciPy 1.17.1, PyTorch 2.7.1+cu128 (CPU mode) and Matplotlib 3.8.3. A CPU PyTorch build suffices for the examples. For GPU completion install a CUDA-enabled PyTorch build compatible with your driver.
+Use a source checkout with Python 3.11+ and the NumPy, SciPy, PyTorch and Matplotlib dependencies declared in `pyproject.toml`. The Python workflow was checked on 64-bit Windows with Python 3.11.11, NumPy 1.26.4, SciPy 1.17.1, PyTorch 2.7.1+cu128 (CPU mode) and Matplotlib 3.8.3. A CPU PyTorch build supports completion from a saved EA archive. For GPU completion install a CUDA-enabled PyTorch build compatible with your driver.
 
 | Task | Additional requirements |
 |---|---|
@@ -48,19 +47,6 @@ export PLATEMO_ROOT=/path/to/PlatEMO/PlatEMO
 ```
 
 PowerShell equivalent: `$env:PLATEMO_ROOT = 'C:\path\to\PlatEMO\PlatEMO'`.
-
-## Small CPU example
-
-Run these commands from the repository root with a new output directory. This example runs without MATLAB.
-
-**CPU completion.** `examples/dtlz2_input` contains a constructed three-objective DTLZ2 archive. Its 327 deterministic decisions use seed 101 and fix the distance variables at 0.5. The EA prefix has 320 evaluations. The `fixture` algorithm label and zero EA time identify this as diagnostic input.
-
-```bash
-python run_leap_gbc.py complete --input examples/dtlz2_input --output results/example_completion --device cpu --threads 1
-python -m reporting.summarize --run results/example_completion
-```
-
-Expect `matched_fe=400`, `ea_executed_fe=327`, `fill_executed_fe=80`, `fill_used_fe=73` and `actual_total_fe=407` in `summary.json`. On the CPU environment above the strict front contained **392 points**, with HV **0.7694759045** and full-dimensional IGD∞ **0.0962146680**. Floating-point results may vary across environments. Inspect `fronts.npz` and `summary.json` for the run, and `metrics.csv`, `metrics.json` and `pareto_front.png` for its report.
 
 ## Run
 
@@ -106,7 +92,7 @@ The 100,000-FE protocol is a new experimental setting. Historical runs used 91,0
 
 ## From benchmark runs to the paper tables
 
-`examples/paired_seeds.csv` is a header-only template for one row per problem, objective count, EA, method and seed. Keep working results under the ignored `results/` directory. Publish the real per-seed ledger with the finalized manuscript tables.
+Keep working results under the ignored `results/` directory. Publish the real per-seed ledger with the finalized manuscript tables.
 
 After both methods have finished:
 
