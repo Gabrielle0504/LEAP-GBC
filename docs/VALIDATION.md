@@ -51,7 +51,7 @@ After aligning the MATLAB RE35 denominators with the fourth powers in Python, MA
 
 ## Per-seed paper tables
 
-The CPU example produced a 392-point strict DTLZ2 archive at 400 matched and 407 actual FE. The independent historical CSV example reproduced the six-input-row table printed in the README. A full 20-seed historical DTLZ2/NSGA-II group matched the archived quality medians, mean algorithm times and raw paired p-values. Holm corrections depend on all comparisons in the selected report.
+The CPU example produced a 392-point strict DTLZ2 archive at 400 matched and 407 actual FE. The distributed per-seed CSV contains only the column header. The reporter rejects it as empty and can be exercised with temporary synthetic paired rows. A full 20-seed historical DTLZ2/NSGA-II group matched the archived quality medians, mean algorithm times and raw paired p-values. Holm corrections depend on all comparisons in the selected report.
 
 For an archived paired case, strict-front arrays and their run metadata were assembled into the current reporting layout. Measuring the arrays and aggregating the resulting ledger as CSV produced byte-identical CSV and LaTeX tables. Exact signed ranks were cross-checked by enumerating signs for small tied and all-zero samples. Missing groups, unpaired seeds, duplicates, mixed budgets, incompatible metric protocols, nonfinite metrics and a bad archive checksum were rejected.
 

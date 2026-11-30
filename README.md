@@ -16,7 +16,7 @@ data/                Fixed offline reference fronts and ideal/nadir points
 configs/benchmark.json  The 100,000-FE, 75-group / 531-run benchmark matrix
 reporting/summarize.py   Offline metrics and a Pareto-front preview for one run
 reporting/main_table.py  Paired seed ledger, paper tables and significance tests
-examples/                Small CPU input and six archived metric rows
+examples/                Small CPU input and a per-seed CSV header template
 RELEASE_MANIFEST.json    SHA-256 checksums of the distributed files
 ```
 
@@ -49,9 +49,9 @@ export PLATEMO_ROOT=/path/to/PlatEMO/PlatEMO
 
 PowerShell equivalent: `$env:PLATEMO_ROOT = 'C:\path\to\PlatEMO\PlatEMO'`.
 
-## Small examples
+## Small CPU example
 
-Run these commands from the repository root with new output directories. Both examples run without MATLAB.
+Run these commands from the repository root with a new output directory. This example runs without MATLAB.
 
 **CPU completion.** `examples/dtlz2_input` contains a constructed three-objective DTLZ2 archive. Its 327 deterministic decisions use seed 101 and fix the distance variables at 0.5. The EA prefix has 320 evaluations. The `fixture` algorithm label and zero EA time identify this as diagnostic input.
 
@@ -61,19 +61,6 @@ python -m reporting.summarize --run results/example_completion
 ```
 
 Expect `matched_fe=400`, `ea_executed_fe=327`, `fill_executed_fe=80`, `fill_used_fe=73` and `actual_total_fe=407` in `summary.json`. On the CPU environment above the strict front contained **392 points**, with HV **0.7694759045** and full-dimensional IGD∞ **0.0962146680**. Floating-point results may vary across environments. Inspect `fronts.npz` and `summary.json` for the run, and `metrics.csv`, `metrics.json` and `pareto_front.png` for its report.
-
-**Paper table.** `examples/paired_seeds.csv` contains six measured rows from the historical three-objective DTLZ2 study with NSGA-II, seeds 101–103, a 91,000-FE matched budget and 49,770 reference points. This example illustrates aggregation independently of the CPU fixture and the new 100,000-FE study.
-
-```bash
-python -m reporting.main_table --csv examples/paired_seeds.csv --subset --budget 91000 --output results/example_table
-```
-
-Expected: **6 method/seed rows, 2 method summaries, 3 paired comparisons**. Quality and archive size are medians; time is the arithmetic mean of the recorded algorithm seconds.
-
-| Method | Seeds | HV | Full-dimensional IGD∞ | Strict points | Seconds |
-|---|---:|---:|---:|---:|---:|
-| LEAP-GBC | 3 | 0.8027559565 | 0.0107474516 | 30,454 | 25.2240 |
-| Pure EA | 3 | 0.7998668038 | 0.0264571012 | 19,979 | 4.9451 |
 
 ## Run
 
@@ -118,6 +105,8 @@ Use `--algorithm NSGAII` to run one backbone. Incomplete output directories are 
 The 100,000-FE protocol is a new experimental setting. Historical runs used 91,000 FE except RE21 at 100,000 FE; their results and receipts retain those original budgets. The new 531-case matrix must be rerun to obtain results under the uniform budget. Completing a saved EA input honors its archived explicit configuration.
 
 ## From benchmark runs to the paper tables
+
+`examples/paired_seeds.csv` is a header-only template for one row per problem, objective count, EA, method and seed. Keep working results under the ignored `results/` directory. Publish the real per-seed ledger with the finalized manuscript tables.
 
 After both methods have finished:
 
