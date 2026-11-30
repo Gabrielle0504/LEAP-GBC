@@ -17,10 +17,9 @@ def _empty_training_history(seed: int) -> dict:
         "train_loss_at_best_epoch": None,
         "generalization_gap_at_best_epoch": None,
         "epochs_trained": 0,
-        "early_stopped": False,
-        "converged": False,
-        "stop_reason": "training_not_required",
-        "convergence_rule": "no model query was selected",
+        "main_training_early_stopped": False,
+        "main_training_stop_reason": "training_not_required",
+        "early_stopping_rule": "no model query was selected",
         "interpretation": "training was skipped because no model query was selected",
         "training_time_seconds": 0.0,
         "train_samples": 0,
@@ -68,7 +67,8 @@ def _finalize_completion(
     model_f,
     total_fe_budget,
     ea_fe_budget,
-    ea_fe_used,
+    ea_archive_fe,
+    ea_executed_fe,
     model_fe_budget,
     config,
     observed,
@@ -85,31 +85,28 @@ def _finalize_completion(
     started,
     surviving_original_indices=None,
     query_workers=1,
+    include_gap_records=True,
 ) -> dict:
-    """Common reporting and exact archive admission for both controllers."""
-    if len(model_f) > model_fe_budget:
-        raise RuntimeError("Model evaluations exceeded their FE allocation")
-    if config.exhaust_model_fe_budget and len(model_f) != model_fe_budget:
-        raise RuntimeError("Strict FE mode requires the complete model allocation")
-    if ea_fe_used + len(model_f) > total_fe_budget:
-        raise RuntimeError("EA and model evaluations exceeded the common FE budget")
-    if config.exhaust_model_fe_budget and ea_fe_used + len(model_f) != total_fe_budget:
-        raise RuntimeError("Strict FE mode requires the complete common FE budget")
+    """Finalize the full completion archive and report its empirical diagnostics."""
+    if len(model_f) != model_fe_budget:
+        raise RuntimeError("Model evaluations do not match their nominal allocation")
+    if ea_archive_fe + len(model_f) != total_fe_budget:
+        raise RuntimeError("EA archive prefix and nominal completion do not match the budget")
 
     gap_info.update(
         {
-            "training_archive_definition": "cumulative_empirical_pf_from_all_ea_evaluations",
+            "training_archive_definition": "cumulative_nondominated_front_of_ea_prefix",
             "training_archive_size": len(base_f),
             "exhaust_model_fe_budget": config.exhaust_model_fe_budget,
             "common_total_fe_budget": total_fe_budget,
             "ea_only_baseline_fe_budget": total_fe_budget,
             "ea_fe_budget": ea_fe_budget,
-            "ea_fe_used": ea_fe_used,
+            "ea_archive_fe": ea_archive_fe,
+            "ea_executed_fe": ea_executed_fe,
             "model_fe_budget": model_fe_budget,
-            "model_fe_used": len(model_f),
+            "fill_executed_fe": len(model_f),
             "model_to_ea_fe_budget_ratio": model_fe_budget / ea_fe_budget,
-            "model_to_ea_fe_actual_ratio": len(model_f) / ea_fe_used,
-            "unused_total_fe": total_fe_budget - ea_fe_used - len(model_f),
+            "model_to_ea_fe_actual_ratio": len(model_f) / ea_executed_fe if ea_executed_fe else None,
             "local_refinement": refinement,
         }
     )
@@ -174,24 +171,17 @@ def _finalize_completion(
         ],
         dtype=bool,
     )
-    accepted_preferences = validation["actual_preferences"][accepted]
-    coverage_preferences = (
-        np.vstack((observed, accepted_preferences))
-        if len(accepted_preferences)
-        else observed
+    positive = np.maximum((completed_f - empirical_ideal) / np.where(
+        empirical_nadir - empirical_ideal > EPS,
+        empirical_nadir - empirical_ideal, 1.0), 0.0)
+    totals = positive.sum(axis=1, keepdims=True)
+    coverage_preferences = np.divide(
+        positive, totals, out=np.full_like(positive, 1.0 / base_f.shape[1]),
+        where=totals > EPS,
     )
-    if config.completion_strategy == "batched":
-        positive = np.maximum((completed_f - empirical_ideal) / np.where(
-            empirical_nadir - empirical_ideal > EPS,
-            empirical_nadir - empirical_ideal, 1.0), 0.0)
-        totals = positive.sum(axis=1, keepdims=True)
-        coverage_preferences = np.divide(
-            positive, totals, out=np.full_like(positive, 1.0 / base_f.shape[1]),
-            where=totals > EPS,
-        )
     exact_diagnostic_stats = None
     if len(gap_details["candidate_preferences"]):
-        if "initial_nearest_ids" in gap_details and config.completion_strategy == "batched":
+        if "initial_nearest_ids" in gap_details:
             from .exact_neighbors import final_preference_distances
 
             if surviving_original_indices is None:
@@ -228,7 +218,7 @@ def _finalize_completion(
             ],
             "local_front_calibration_samples": validation["calibration_samples"],
             "empirically_valid_model_candidates": int(np.count_nonzero(validation["eligible"])),
-            "accepted_model_candidates": int(np.count_nonzero(accepted)),
+            "full_archive_model_survivors": int(np.count_nonzero(accepted)),
             "successful_hole_queries": int(
                 np.count_nonzero(verified_hole_mask)
             ),
@@ -293,18 +283,27 @@ def _finalize_completion(
             "off_empirical_front_model_candidates": int(
                 np.count_nonzero(hole_statuses == "model_off_empirical_front")
             ),
-            "archive_admission_rule": "finite_feasible_objective_unique_nondominated",
+            "archive_admission_rule": "finite_objective_unique_nondominated",
             "hole_diagnostics_do_not_reject_archive_solutions": True,
             "candidate_validation_reference_pf_used": False,
         }
     )
-    records = build_gap_records(
-        gap_details,
-        gap_info,
-        hole_statuses,
-        validation,
-        archive_statuses,
-    )
+    records = None
+    if include_gap_records:
+        records = build_gap_records(gap_details, gap_info, hole_statuses, validation, archive_statuses)
+    # Internal unbounded thresholds are useful in comparisons. JSON uses null for
+    # diagnostics that could not be calibrated, while numerical outputs stay strict.
+    unavailable = {}
+    for key in ("normal_spacing", "gap_threshold", "direction_match_limit",
+                "local_front_error_limit", "local_front_fit_error_limit",
+                "local_front_branch_disagreement_limit"):
+        if not np.isfinite(gap_info[key]):
+            gap_info[key] = None
+            unavailable[key] = "insufficient finite calibration or spacing measurements"
+    if gap_info.get("extreme_gap_limit") is None:
+        unavailable["extreme_gap_limit"] = "no candidate beyond the gap threshold"
+    if unavailable:
+        gap_info["unavailable_diagnostics"] = unavailable
     merge_seconds = time.perf_counter() - merge_started
     return {
         **({"_exact_experiment_stats": {"final_preference_cache": exact_diagnostic_stats}}
@@ -312,7 +311,7 @@ def _finalize_completion(
         "observed_preferences": observed,
         "gap_preferences": gap_preferences,
         "gap_info": gap_info,
-        "gap_records": records,
+        **({"gap_records": records} if include_gap_records else {}),
         "model_x": model_x,
         "model_f": model_f,
         "verified_hole_x": verified_hole_x,

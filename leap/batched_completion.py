@@ -203,7 +203,7 @@ def complete_front_batched(
     base_x, base_f, lower_bounds, upper_bounds, problem,
     total_fe_budget, ea_fe_budget, ea_fe_used, model_fe_budget,
     config, rng, seed, *, mechanism_mode="geometry_only", execution=None, strict_fill_fe=None,
-    fitted_model=None, training_history=None,
+    fitted_model=None, training_history=None, ea_executed_fe=None, include_gap_records=True,
 ) -> dict:
     from .runner import _empty_training_history, _finalize_completion
 
@@ -213,6 +213,10 @@ def complete_front_batched(
     block_size = execution.support_block_size if execution.reuse_neighbors else None
     if strict_fill_fe is not None and not 0 <= strict_fill_fe <= model_fe_budget:
         raise ValueError("Strict FE cutoff must lie within the completion budget")
+    if ea_executed_fe is not None:
+        if ea_executed_fe < ea_fe_used or (strict_fill_fe is not None
+                and ea_executed_fe + strict_fill_fe != total_fe_budget):
+            raise ValueError("Executed EA evaluations and strict completion prefix disagree")
     started = time.perf_counter()
     hole_started = time.perf_counter()
     observed, ideal, nadir = objectives_to_preferences(base_f)
@@ -407,7 +411,8 @@ def complete_front_batched(
                 "target_gap_before": float(before[i]), "target_gap_after": float(residual[candidate]),
                 "priority_before_batch": float(before[i] ** 2 * reliability[candidate]),
                 "signed_coverage_gain": float(gain[i]), "credited_coverage_gain": float(credited[i]),
-                "novelty_to_previous_archive": float(novelty[i]),
+                "novelty_to_previous_archive": float(novelty[i]) if finite[i] else None,
+                **({} if finite[i] else {"novelty_unavailable_reason": "nonfinite_objectives"}),
                 "retained_at_batch_end": bool(retained[i]),
             })
         spent += size
@@ -448,7 +453,8 @@ def complete_front_batched(
         ).query(candidates, workers=workers)[0]
     gap_info.update({
         "completion_strategy": "batched", "completion_batch_size": config.completion_batch_size,
-        "selection_strategy": "batched_realized_objective_coverage_gain",
+        "selection_strategy": ("geometric_residual_with_batch_dispersion" if mechanism_mode == "geometry_only"
+                               else "region_weighted_residual_with_batch_dispersion"),
         "pilot_query_count": 0, "pilot_success_count": 0, "pilot_success_rate": 0.0,
         "followup_query_count": len(model_f) - boundary_spent,
         "boundary_probe_query_count": boundary_spent,
@@ -464,13 +470,21 @@ def complete_front_batched(
         "initial_objective_goal_max_gap": float(initial_residual[main_mask].max()) if np.any(main_mask) else 0.0,
         "final_objective_goal_max_gap": float(residual[main_mask].max()) if np.any(main_mask) else 0.0,
         "reference_pf_used_by_controller": False,
-        "feedback_gain_decay": 0.95, "feedback_exploration_fraction": 0.05,
-        "feedback_region_bins": 12, "feedback_cooldown_batches": 3,
+        "feedback_gain_decay": None if mechanism_mode == "geometry_only" else 0.95,
+        "feedback_exploration_fraction": 0.05, "feedback_region_bins": 12,
+        "feedback_cooldown_batches": 0 if mechanism_mode in ("geometry_only", "batched_no_cooldown") else 3,
     })
-    refinement = {"enabled": config.local_refinement_enabled, "strategy": "batched_realized_coverage_feedback", "seconds": local_refinement_seconds, "reference_pf_used": False, "additional_true_evaluations": 0}
+    refinement = {
+        "enabled": config.local_refinement_enabled,
+        "strategy": "mlp_guided_local_affine_fit" if config.local_refinement_enabled else "disabled",
+        "seconds": local_refinement_seconds,
+        "reference_pf_used": False,
+        "additional_true_evaluations": 0,
+    }
     result = _finalize_completion(
         base_x=base_x, base_f=base_f, model_x=model_x, model_f=model_f,
-        total_fe_budget=total_fe_budget, ea_fe_budget=ea_fe_budget, ea_fe_used=ea_fe_used,
+        total_fe_budget=total_fe_budget, ea_fe_budget=ea_fe_budget, ea_archive_fe=ea_fe_used,
+        ea_executed_fe=ea_executed_fe, include_gap_records=include_gap_records,
         model_fe_budget=model_fe_budget, config=config, observed=observed,
         empirical_ideal=ideal, empirical_nadir=nadir, gap_preferences=gap_preferences,
         gap_info=gap_info, gap_details=details, training=training,
@@ -488,4 +502,6 @@ def complete_front_batched(
         result["strict_completed_x"] = strict_archive.x
         result["strict_completed_f"] = strict_archive.f
         result["strict_completed_sources"] = (strict_archive.ids >= len(base_f)).astype(int)
+        gap_info["strict_archive_model_survivors"] = int(np.count_nonzero(result["strict_completed_sources"]))
+        gap_info["fill_used_fe"] = strict_fill_fe
     return result

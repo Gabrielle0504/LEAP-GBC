@@ -356,7 +356,7 @@ def select_gap_preferences(
             "support_neighbors": int(min(support_neighbors, len(observed))),
             "minimum_support": float(minimum_support),
             "extreme_gap_quantile": float(extreme_gap_quantile),
-            "extreme_gap_limit": extreme_limit,
+            "extreme_gap_limit": extreme_limit if len(hole_distances) else None,
             "excluded_extreme_unsupported": int(np.count_nonzero(unsupported_extreme)),
             "excluded_low_support": int(np.count_nonzero(~supported)),
             "supported_candidate_count": int(np.count_nonzero(supported)),

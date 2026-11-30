@@ -242,7 +242,8 @@ def hypervolume(
     reference = np.asarray(reference, dtype=float).reshape(-1)
     points = _prepare_hv_points(normalized_objectives, reference)
     if len(reference) <= 3:
-        return _exact_hypervolume(points, reference), "exact_recursive"
+        method = "exact_sweep" if len(reference) > 1 else "exact_interval"
+        return _exact_hypervolume(points, reference), method
     if not len(points):
         return 0.0, "sobol_qmc"
     if monte_carlo_samples <= 0:

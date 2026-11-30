@@ -313,7 +313,6 @@ def validate_empirical_candidates(
         "branch_disagreement": branch_disagreement,
         "branch_disagreement_limit": branch_disagreement_limit,
         "local_support": local_support,
-        "local_radius_median": predicted_radius,
         "local_radius_limit": predicted_radius * (1.0 + front_error_limit),
         "local_neighbors": neighbor_count,
         "calibration_samples": min(len(base_f), int(calibration_samples)),

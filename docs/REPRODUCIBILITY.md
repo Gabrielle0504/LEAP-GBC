@@ -29,6 +29,16 @@ For example, with B=100,000, A=80,000 and E=80,011, execute 20,000 completion ev
 
 Duplicated, dominated and nonfinite model proposals consume FE. Final admission requires finite decisions/objectives, objective-vector uniqueness and nondominance; empirical direction/support diagnostics are retained for interpretation. A diagnostic flag does not independently reject an otherwise admissible archive point.
 
+### Reading evaluation receipts
+
+The search-stage `ea.json` with `fe_ledger_version: 2` stores the planned completion quota in `fill_budget_fe`, the strict cutoff in `strict_fill_budget_fe`, and zero in both completion counters. A completed run writes the measured `fill_executed_fe` and the prefix length `fill_used_fe` to `summary.json`. The EA prefix (`ea_archive_fe`) and the full native EA count (`ea_executed_fe`) can differ. `model_to_ea_fe_actual_ratio` uses the latter as its denominator. Unversioned search receipts are read using their original convention, where the completion fields described planned work.
+
+`full_archive_model_survivors` counts model points in the archive after every executed proposal. `strict_archive_model_survivors` counts model points in the reported front at the strict cutoff, including points that might disappear later. Both counts are recorded in the run summary and diagnostics. Use the strict count when describing the matched-budget front.
+
+The formal controller ranks geometric residuals and disperses each batch. Coverage gain is measured after evaluation. Geometry-only runs record zero cooldown batches and a null region-weight decay. Unavailable diagnostic thresholds are stored as JSON null with an explanation in `unavailable_diagnostics`. An undefined novelty for a nonfinite proposal carries its own reason. The three former pilot tuning fields and the former launcher fields (`plot`, `output_dir`, `skip_completed`) are accepted when reading old config files and omitted from new snapshots. The CLI uses `--output` and `benchmark --skip-completed` for those run settings.
+
+For RE35, an exact half-integer gear count rounds to the nearest even integer in both languages, matching the [upstream Python evaluator](https://github.com/ryojitanabe/reproblems/blob/master/reproblem_python_ver/reproblem.py#L402). Earlier MATLAB runs could evaluate such decisions differently. Record the release commit when comparing RE35 results across versions.
+
 ## Reference data and reporting
 
 Search, training, target selection and archive admission never read reference Pareto fronts. `python -m reporting.summarize --run <directory>` reads `strict_f` only after optimization. It writes metrics JSON/CSV and a Pareto preview. A preview of more than three objectives is explicitly labelled as the first-three-objective projection.

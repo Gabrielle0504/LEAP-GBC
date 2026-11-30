@@ -222,7 +222,7 @@ class RE35(BaseProblem):
         x = self._prepare_input(x)
         x1 = x[:,0]
         x2 = x[:,1]
-        x3 = torch.round(x[:,2])#x[:,2]
+        x3 = torch.round(x[:,2])  # RE35 gear teeth; half ties go to the even integer.
         x4 = x[:,3]
         x5 = x[:,4]
         x6 = x[:,5]

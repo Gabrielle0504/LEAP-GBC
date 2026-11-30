@@ -109,7 +109,7 @@ def reference_front(
     sample_count: int,
     platemo_root: str,
 ) -> np.ndarray:
-    """Get the full-dimensional PlatEMO PF used for projected IGD-infinity."""
+    """Get the full-dimensional PlatEMO reference front for IGD-infinity."""
     values = engine.generate_reference_pf(
         problem_name.upper(),
         float(n_objectives),

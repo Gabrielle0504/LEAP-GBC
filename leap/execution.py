@@ -1,4 +1,4 @@
-"""Optional exact-computation controls for the isolated efficiency experiment."""
+"""Exact nearest-neighbor and archive update options for batched completion."""
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 import json
 from pathlib import Path
 import platform
@@ -15,6 +15,10 @@ from leap.io import ROOT, file_hash, read, write
 def configuration(path=None, **overrides):
     from leap.config import ExperimentConfig
     values = read(path) if path else {}
+    # Pre-v2 input snapshots contain retired controller and launcher options.
+    for key in ("hole_pilot_fraction", "hole_success_neighbors", "hole_local_perturbation_scale",
+                "plot", "output_dir", "skip_completed"):
+        values.pop(key, None)
     allowed = {item.name for item in fields(ExperimentConfig)}
     unknown = values.keys() - allowed
     if unknown:
@@ -28,10 +32,13 @@ def configuration(path=None, **overrides):
 
 def problem_for(name, objectives, dimensions=None):
     from leap.problems import get_problem
-    kwargs = {"n_obj": objectives} if name.lower().startswith("dtlz") else {}
-    if dimensions is not None:
-        kwargs["n_dim"] = dimensions
-    return get_problem(name, **kwargs)
+    if name.lower().startswith("dtlz"):
+        return get_problem(name, n_obj=objectives, n_dim=dimensions)
+    problem = get_problem(name)
+    if dimensions is not None and (problem.n_dim != dimensions or problem.n_obj != objectives):
+        raise ValueError(f"Archived dimensions do not match the fixed definition of {name.upper()}")
+    return problem
+
 
 
 def check_device(device, threads):
@@ -54,7 +61,7 @@ def save_arrays(path, **arrays):
     np.savez_compressed(path, **arrays)
 
 
-def search(config, problem_name, algorithm, output, *, ea_only=False):
+def search(config, problem_name, algorithm, output, *, ea_only=None):
     """Save the cumulative nondominated EA prefix and the actual FE ledger."""
     import torch
     import numpy as np
@@ -62,10 +69,11 @@ def search(config, problem_name, algorithm, output, *, ea_only=False):
     from leap.archive import standardize_base_result
     from leap.platemo import start_matlab_with_retry, run_platemo_algorithm_timed, validate_problem_consistency
 
+    if ea_only is not None:  # Compatibility with direct callers specifying the mode.
+        config = replace(config, ea_only=ea_only)
     problem = problem_for(problem_name, config.n_objectives)
+    config = replace(config, n_objectives=problem.n_obj)
     total, nominal, fill = config.resolve_evaluation_budgets(problem.n_dim)
-    if ea_only:
-        nominal, fill = total, 0
     engine = start_matlab_with_retry(matlab.engine)
     try:
         engine.addpath(str(ROOT / "matlab"), nargout=0)
@@ -82,10 +90,10 @@ def search(config, problem_name, algorithm, output, *, ea_only=False):
         raise ValueError("PlatEMO must return a contiguous, complete true-evaluation history")
     actual = int(fe[-1])
     strict_fill = total - actual
-    if not ea_only and not 0 < strict_fill <= fill:
+    if not config.ea_only and not 0 < strict_fill <= fill:
         raise ValueError("The native EA overshoot leaves no strict completion budget; increase --max-fe")
     prefix = fe <= nominal
-    base_x, base_f = standardize_base_result(hx[prefix], hf[prefix])
+    base_x, base_f = standardize_base_result(hx[prefix], hf[prefix], feasibility_tolerance=config.feasibility_tolerance)
     validate_problem_consistency(base_x, base_f, problem, config.device,
         config.consistency_sample_size, config.consistency_relative_tolerance, config.consistency_absolute_tolerance)
     save_arrays(output / "ea_archive.npz", base_x=base_x, base_f=base_f,
@@ -93,11 +101,12 @@ def search(config, problem_name, algorithm, output, *, ea_only=False):
     write(output / "experiment_config.json", asdict(config))
     receipt = {"problem": problem_name.lower(), "algorithm": algorithm, "seed": config.seed,
         "objectives": problem.n_obj, "dimensions": problem.n_dim, "total_fe": total,
-        "ea_archive_fe": nominal, "ea_executed_fe": actual, "fill_executed_fe": fill,
-        "fill_used_fe": 0 if ea_only else strict_fill, "ea_seconds": seconds,
-        "archive_sha256": file_hash(output / "ea_archive.npz"), "ea_only": ea_only}
+        "fe_ledger_version": 2, "ea_archive_fe": nominal, "ea_executed_fe": actual,
+        "fill_budget_fe": fill, "strict_fill_budget_fe": 0 if config.ea_only else strict_fill,
+        "fill_executed_fe": 0, "fill_used_fe": 0, "ea_seconds": seconds,
+        "archive_sha256": file_hash(output / "ea_archive.npz"), "ea_only": config.ea_only}
     write(output / "ea.json", receipt)
-    if ea_only:
+    if config.ea_only:
         save_arrays(output / "fronts.npz", base_x=base_x, base_f=base_f,
                     strict_x=base_x, strict_f=base_f, strict_sources=np.zeros(len(base_f), dtype=int))
         write(output / "summary.json", {**receipt, "method": "Pure EA", "matched_fe": total,
@@ -126,12 +135,22 @@ def complete(input_dir, output, *, device=None, threads=14):
     check_device(config.device, threads)
     problem = problem_for(receipt["problem"], receipt["objectives"], receipt["dimensions"])
     budget = config.resolve_evaluation_budgets(problem.n_dim)
-    if budget != (receipt["total_fe"], receipt["ea_archive_fe"], receipt["fill_executed_fe"]):
+    version = receipt.get("fe_ledger_version", 1)
+    if version == 1:
+        # In original EA receipts these two fields described future completion work.
+        planned_fill, planned_strict = receipt["fill_executed_fe"], receipt["fill_used_fe"]
+    elif version == 2:
+        planned_fill, planned_strict = receipt["fill_budget_fe"], receipt["strict_fill_budget_fe"]
+        if receipt["fill_executed_fe"] != 0 or receipt["fill_used_fe"] != 0:
+            raise ValueError("A search-stage receipt must record zero completed model evaluations")
+    else:
+        raise ValueError(f"Unsupported EA receipt version: {version}")
+    if budget != (receipt["total_fe"], receipt["ea_archive_fe"], planned_fill):
         raise ValueError("EA receipt and effective configuration use different FE budgets")
     if config.seed != receipt["seed"]:
         raise ValueError("EA receipt and effective configuration use different seeds")
     strict = receipt["total_fe"] - receipt["ea_executed_fe"]
-    if strict != receipt["fill_used_fe"] or not 0 < strict <= budget[2]:
+    if strict != planned_strict or not 0 < strict <= budget[2]:
         raise ValueError("Invalid strict-budget completion prefix")
     with np.load(input_dir / "ea_archive.npz", allow_pickle=False) as data:
         base_x, base_f = data["base_x"].copy(), data["base_f"].copy()
@@ -160,10 +179,14 @@ def complete(input_dir, output, *, device=None, threads=14):
     counted = CountedProblem()
     synchronize(config.device)
     started = time.perf_counter()
-    result = complete_front_batched(base_x, base_f, lower, upper, counted,
-        *budget[:2], budget[1], budget[2], config, np.random.default_rng(config.seed), config.seed,
+    total_fe, ea_budget, fill_budget = budget
+    result = complete_front_batched(
+        base_x, base_f, lower, upper, counted,
+        total_fe, ea_budget, receipt["ea_archive_fe"], fill_budget,
+        config, np.random.default_rng(config.seed), config.seed,
         mechanism_mode="geometry_only", execution=options, strict_fill_fe=strict,
-        fitted_model=model, training_history=history)
+        fitted_model=model, training_history=history,
+        ea_executed_fe=receipt["ea_executed_fe"], include_gap_records=False)
     synchronize(config.device)
     elapsed = time.perf_counter() - started
     if counted.fe != budget[2] or len(result["model_f"]) != budget[2]:
@@ -176,7 +199,12 @@ def complete(input_dir, output, *, device=None, threads=14):
     write(output / "batch_history.json", result["gap_info"]["batch_history"])
     write(output / "diagnostics.json", result["gap_info"])
     write(output / "experiment_config.json", asdict(config))
+    diagnostics = result["gap_info"]
     summary = {**receipt, "method": "LEAP-GBC", "matched_fe": budget[0],
+        "fe_ledger_version": 2, "fill_budget_fe": planned_fill, "strict_fill_budget_fe": strict,
+        "fill_executed_fe": counted.fe, "fill_used_fe": strict,
+        "full_archive_model_survivors": diagnostics["full_archive_model_survivors"],
+        "strict_archive_model_survivors": diagnostics["strict_archive_model_survivors"],
         "actual_total_fe": receipt["ea_executed_fe"] + counted.fe,
         "training_seconds": history["training_time_seconds"], "completion_seconds": elapsed,
         "algorithm_seconds": receipt["ea_seconds"] + history["training_time_seconds"] + elapsed,
@@ -210,7 +238,7 @@ def main(argv=None):
     run.add_argument("--seed", type=int, default=None)
     run.add_argument("--config", type=Path)
     run.add_argument("--platemo-root")
-    run.add_argument("--ea-only", action="store_true")
+    run.add_argument("--ea-only", action="store_true", default=None)
     run.add_argument("--search-only", action="store_true", help="Save the 80%% EA prefix for later completion")
     replay = modes.add_parser("complete", help="Complete a portable EA input produced by run --search-only")
     replay.add_argument("--input", type=Path, required=True)
@@ -245,7 +273,10 @@ def main(argv=None):
                 folder = args.output / ("EA" if args.ea_only else "LEAP-GBC") / group / f"seed_{seed}"
                 if args.skip_completed and (folder / "summary.json").is_file():
                     saved = read(folder / "summary.json")
-                    if saved["seed"] != seed or saved["algorithm"] != algorithm or saved["problem"] != name.lower():
+                    expected = {"seed": seed, "algorithm": algorithm, "problem": name.lower(),
+                                "objectives": int(objectives.removesuffix("obj")),
+                                "method": "Pure EA" if args.ea_only else "LEAP-GBC"}
+                    if any(saved.get(key) != value for key, value in expected.items()):
                         raise ValueError(f"Completed run identity mismatch: {folder}")
                     if saved.get("matched_fe") != total_fe:
                         raise ValueError(f"Completed run FE budget differs from {total_fe}: {folder}; choose a new output directory")
@@ -265,26 +296,28 @@ def main(argv=None):
                     call.append("--ea-only")
                 main(call)
         return
-    if args.ea_only and args.search_only:
-        parser.error("Choose --ea-only or --search-only")
     configured = read(args.config) if args.config else {}
     config = configuration(args.config, algorithms=(args.algorithm,), problems=(args.problem,),
-        n_objectives=args.n_objectives, seed=args.seed, runs=1, device=args.device, ea_only=False,
+        n_objectives=args.n_objectives, seed=args.seed, runs=1, device=args.device, ea_only=args.ea_only,
         max_fe=args.max_fe if args.max_fe is not None else configured.get("max_fe", COMPARISON_TOTAL_FE_BUDGET),
         population_size=args.population_size if args.population_size is not None else configured.get("population_size", 100 if args.problem.lower() == "re21" else 91),
         platemo_root=args.platemo_root)
+    if config.ea_only and args.search_only:
+        parser.error("Choose pure-EA mode or --search-only")
     check_device(config.device, args.threads)
     if not config.platemo_root or not Path(config.platemo_root).is_dir():
         parser.error("Set --platemo-root or PLATEMO_ROOT to an installed PlatEMO directory")
-    problem_for(args.problem, config.n_objectives)
+    problem = problem_for(args.problem, config.n_objectives)
+    if args.n_objectives is not None and args.n_objectives != problem.n_obj:
+        parser.error(f"{args.problem.upper()} has {problem.n_obj} objectives")
     # Validate the MATLAB dependency before creating an output directory.
     try:
         import matlab.engine
     except ImportError as error:
         raise RuntimeError("Install MATLAB Engine for Python for your MATLAB release") from error
     output = new_output(args.output)
-    receipt = search(config, args.problem, args.algorithm, output, ea_only=args.ea_only)
-    if not args.ea_only and not args.search_only:
+    receipt = search(config, args.problem, args.algorithm, output)
+    if not config.ea_only and not args.search_only:
         receipt = complete(output, output, device=config.device, threads=args.threads)
     print(json.dumps(receipt, indent=2))
 

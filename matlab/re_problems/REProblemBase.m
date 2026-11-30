@@ -103,7 +103,11 @@ classdef REProblemBase < PROBLEM
         end
 
         function F = re35(obj,x)
-            x1=x(:,1);x2=x(:,2);x3=round(x(:,3));x4=x(:,4);x5=x(:,5);x6=x(:,6);x7=x(:,7);
+            x1=x(:,1);x2=x(:,2);x4=x(:,4);x5=x(:,5);x6=x(:,6);x7=x(:,7);
+            % RE35 gear teeth: nearest integer, exact half ties to even (NumPy/PyTorch).
+            lower = floor(x(:,3));
+            fraction = x(:,3) - lower;
+            x3 = lower + (fraction > 0.5 | (fraction == 0.5 & mod(lower,2) == 1));
             f1=0.7854*x1.*x2.^2.*(10*x3.^2/3+14.933*x3-43.0934)-1.508*x1.*(x6.^2+x7.^2)+7.477*(x6.^3+x7.^3)+0.7854*(x4.*x6.^2+x5.*x7.^2);
             f2=sqrt((745*x4./(x2.*x3)).^2+1.69e7)./(0.1*x6.^3);
             g1=-1./(x1.*x2.^2.*x3)+1/27; g2=-1./(x1.*x2.^2.*x3.^2)+1/397.5; g3=-x4.^3./(x2.*x3.*x6.^6)+1/1.93; g4=-x5.^3./(x2.*x3.*x7.^6)+1/1.93;

@@ -21,7 +21,7 @@ COMPARISON_POPULATION_SIZE = 91
 COMPARISON_TOTAL_FE_BUDGET = 100_000
 IGD_INFINITY_REFERENCE_SAMPLES = 50_000
 SUPPORTED_PROBLEMS = ("dtlz2", "dtlz7", "re21", "re31", "re32", "re34", "re35", "re37", "re41", "re61", "re91")
-ALLOWED_EA_FILL_SPLITS = ("50:50", "60:40", "70:30", "80:20", "90:10")
+EA_FILL_SPLIT = "80:20"
 
 
 @dataclass(frozen=True)
@@ -46,15 +46,12 @@ class ExperimentConfig:
 
     # Preference-space hole detection.
     candidate_pool_size: int = 50000
-    ea_fill_split: str = "80:20"
+    ea_fill_split: str = EA_FILL_SPLIT
     ea_only: bool = False
     gap_threshold_factor: float = 2.5
     hole_support_neighbors: int = 32
     hole_minimum_support: float = 0.20
     hole_extreme_gap_quantile: float = 0.95
-    hole_pilot_fraction: float = 0.2
-    hole_success_neighbors: int = 16
-    hole_local_perturbation_scale: float = 1.0
     hole_boundary_probe_fraction: float = 0.10
     hole_boundary_probe_support_floor: float = 0.05
     hole_boundary_probe_branches: int = 3
@@ -116,10 +113,7 @@ class ExperimentConfig:
     consistency_absolute_tolerance: float = 1e-7
 
     # Artifacts.
-    plot: bool = False
-    output_dir: str = "results"
     completion_method: str = COMPLETION_METHOD
-    skip_completed: bool = False
 
     def validate(self) -> "ExperimentConfig":
         if not self.algorithms or any(not value.strip() for value in self.algorithms):
@@ -142,30 +136,22 @@ class ExperimentConfig:
             raise ValueError("max_fe_per_dimension must be positive")
         if self.candidate_pool_size < 2:
             raise ValueError("candidate_pool_size must be at least 2")
-        if self.ea_fill_split not in ALLOWED_EA_FILL_SPLITS:
-            raise ValueError(
-                f"ea_fill_split must be one of {', '.join(ALLOWED_EA_FILL_SPLITS)}"
-            )
+        if self.ea_fill_split != EA_FILL_SPLIT:
+            raise ValueError("LEAP-GBC requires the frozen 80:20 split")
+        if not self.exhaust_model_fe_budget:
+            raise ValueError("LEAP-GBC requires exhaust_model_fe_budget=True")
         if self.gap_threshold_factor < 0:
             raise ValueError("gap_threshold_factor cannot be negative")
         if self.completion_strategy != "batched":
             raise ValueError("LEAP-GBC requires batched completion")
         if self.completion_batch_size < 1 or self.completion_shortlist_factor < 1:
             raise ValueError("completion batch size and shortlist factor must be positive")
-        if self.completion_strategy == "batched" and self.ea_fill_split != "80:20":
-            raise ValueError("LEAP-GBC requires the frozen 80:20 split")
         if self.hole_support_neighbors < 2:
             raise ValueError("hole_support_neighbors must be at least 2")
         if not 0.0 <= self.hole_minimum_support <= 1.0:
             raise ValueError("hole_minimum_support must be in [0, 1]")
         if not 0.5 < self.hole_extreme_gap_quantile < 1.0:
             raise ValueError("hole_extreme_gap_quantile must be between 0.5 and 1")
-        if not 0.0 < self.hole_pilot_fraction <= 1.0:
-            raise ValueError("hole_pilot_fraction must be in (0, 1]")
-        if self.hole_success_neighbors < 1:
-            raise ValueError("hole_success_neighbors must be positive")
-        if self.hole_local_perturbation_scale <= 0:
-            raise ValueError("hole_local_perturbation_scale must be positive")
         if not 0.0 <= self.hole_boundary_probe_fraction < 1.0:
             raise ValueError("hole_boundary_probe_fraction must be in [0, 1)")
         if not 0.0 <= self.hole_boundary_probe_support_floor < self.hole_minimum_support:
@@ -176,6 +162,8 @@ class ExperimentConfig:
             raise ValueError("hole_boundary_probe_branches must be positive")
         if self.direction_match_factor <= 0:
             raise ValueError("direction_match_factor must be positive")
+        if self.local_front_neighbors > self.hole_support_neighbors:
+            raise ValueError("local_front_neighbors cannot exceed hole_support_neighbors")
         if self.local_front_neighbors <= 1:
             raise ValueError("local_front_neighbors must be greater than 1")
         if not 0.5 < self.local_front_error_quantile < 1.0:
@@ -243,8 +231,6 @@ class ExperimentConfig:
             raise ValueError("consistency_sample_size must be positive")
         if self.consistency_relative_tolerance < 0 or self.consistency_absolute_tolerance < 0:
             raise ValueError("consistency tolerances cannot be negative")
-        if not self.output_dir.strip():
-            raise ValueError("output_dir cannot be empty")
         if self.completion_method != COMPLETION_METHOD:
             raise ValueError(f"completion_method must remain {COMPLETION_METHOD!r}")
         return self
