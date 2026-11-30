@@ -1,0 +1,18 @@
+{
+  "problem": "dtlz2",
+  "algorithm": "fixture",
+  "seed": 101,
+  "objectives": 3,
+  "dimensions": 12,
+  "total_fe": 400,
+  "ea_archive_fe": 320,
+  "ea_executed_fe": 327,
+  "fill_executed_fe": 0,
+  "fill_used_fe": 0,
+  "ea_seconds": 0.0,
+  "archive_sha256": "ca19055c122dfdb4079c264da39f4d616a9d3b20fcbbc73d2ed1edd17adedd13",
+  "ea_only": false,
+  "fe_ledger_version": 2,
+  "fill_budget_fe": 80,
+  "strict_fill_budget_fe": 73
+}

@@ -48,3 +48,11 @@ Native MATLAB/PlatEMO execution remains outside this validation because MATLAB E
 - Old input configurations and unversioned receipts were replayed. New search-only and pure-EA receipts were checked, as were invalid settings, resume identity mismatches, an empty set of above-threshold gaps and a nonfinite proposal. The latter consumed one FE, produced a null novelty diagnostic and was absent from the finite strict front.
 
 After aligning the MATLAB RE35 denominators with the fourth powers in Python, MATLAB R2024b and PyTorch were checked on those same 327 decisions and all 128 corners of the seven-variable box. Across all 455 decisions, the maximum absolute differences for g3 and g4 were 2.23e-16 and 5.56e-17 (upper bounds). All three objectives agreed within tolerance (relative 1e-7, absolute 1e-7). The first two MATLAB objectives on the original inputs were bitwise identical to the saved pre-change values. On those inputs the maximum absolute difference for the third objective decreased to 1.50e-5. This check compares evaluators; the RE35 optimization experiments require fresh runs.
+
+## Per-seed paper tables
+
+The CPU example produced a 392-point strict DTLZ2 archive at 400 matched and 407 actual FE. The independent historical CSV example reproduced the six-input-row table printed in the README. A full 20-seed historical DTLZ2/NSGA-II group matched the archived quality medians, mean algorithm times and raw paired p-values. Holm corrections depend on all comparisons in the selected report.
+
+For an archived paired case, strict-front arrays and their run metadata were assembled into the current reporting layout. Measuring the arrays and aggregating the resulting ledger as CSV produced byte-identical CSV and LaTeX tables. Exact signed ranks were cross-checked by enumerating signs for small tied and all-zero samples. Missing groups, unpaired seeds, duplicates, mixed budgets, incompatible metric protocols, nonfinite metrics and a bad archive checksum were rejected.
+
+A generated **validation fixture** covering the 75-group schedule produced 1,062 method/seed rows, 150 method summaries and 225 comparison rows; 153 single-seed comparison rows were descriptive. The resulting three backbone tables compiled with IEEEtran. This fixture validates reporting and table layout only.

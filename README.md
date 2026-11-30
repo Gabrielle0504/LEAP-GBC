@@ -14,7 +14,9 @@ leap/                Geometry, training, local refinement and exact archive merg
 matlab/              Native PlatEMO bridge and logged DTLZ/RE definitions
 data/                Fixed offline reference fronts and ideal/nadir points
 configs/benchmark.json  The 100,000-FE, 75-group / 531-run benchmark matrix
-reporting/summarize.py   Offline metrics and a Pareto-front preview
+reporting/summarize.py   Offline metrics and a Pareto-front preview for one run
+reporting/main_table.py  Paired seed ledger, paper tables and significance tests
+examples/                Small CPU input and six archived metric rows
 RELEASE_MANIFEST.json    SHA-256 checksums of the distributed files
 ```
 
@@ -28,15 +30,50 @@ cd LEAP-GBC
 python -m pip install -e .
 ```
 
-Python 3.11+ is required. Install a CUDA-enabled PyTorch build suitable for your machine, MATLAB Engine for Python matching your MATLAB release, and [PlatEMO](https://github.com/BIMK/PlatEMO). RE problem definitions and reference data originate from [Ryoji Tanabe’s RE benchmark suite](https://github.com/ryojitanabe/reproblems). MATLAB and PlatEMO are needed for the EA search; completion of a saved EA input needs only the Python dependencies. The historical GPU experiment used an RTX 4090 and PyTorch 2.5.1+cu124. CPU mode is available for small diagnostic runs; it does not reproduce the reported GPU timings.
+Use a source checkout with Python 3.11+ and the NumPy, SciPy, PyTorch and Matplotlib dependencies declared in `pyproject.toml`. The CPU examples below were verified on 64-bit Windows with Python 3.11.11, NumPy 1.26.4, SciPy 1.17.1, PyTorch 2.7.1+cu128 (CPU mode) and Matplotlib 3.8.3. A CPU PyTorch build suffices for the examples. For GPU completion install a CUDA-enabled PyTorch build compatible with your driver.
 
-Set the PlatEMO directory containing `platemo.m`:
+| Task | Additional requirements |
+|---|---|
+| Build tables from per-seed CSVs | Python environment above. No GPU or MATLAB is needed. |
+| Complete a saved archive or measure a run with a supplied reference | CPU or CUDA. Fixed RE and three-objective DTLZ reporting references are included. |
+| Run native EA search and the full benchmark | MATLAB, its matching MATLAB Engine for Python, and [PlatEMO](https://github.com/BIMK/PlatEMO). The verified PlatEMO checkout calls `unifrnd` during NSGA-II initialization and needs **Statistics and Machine Learning Toolbox**. |
+| Generate an uncached DTLZ reporting reference of another dimension | MATLAB Engine and PlatEMO, or supply a fixed reference to the single-run reporter and aggregate its CSVs. |
+
+MATLAB integration checks used R2024b with its matching Engine and PlatEMO commit [e2d58cb](https://github.com/BIMK/PlatEMO/commit/e2d58cb4850acf1af5c48dffb669e86e9a89da9e). Historical timings used an RTX 4090 with PyTorch 2.5.1+cu124. Record the OS, hardware and software versions for new timing comparisons. See [validation details](docs/VALIDATION.md). RE benchmarks and reference data originate from [Tanabe and Ishibuchi](https://github.com/ryojitanabe/reproblems).
+
+For native runs, activate the same Python environment used for LEAP-GBC. Install the Engine distributed with your MATLAB release from its `extern/engines/python` directory (for example, `python -m pip install "/path/to/MATLAB/R2024b/extern/engines/python"`). In MATLAB, `which unifrnd` should resolve the toolbox function. Clone PlatEMO and set the directory containing `platemo.m`:
 
 ```bash
 export PLATEMO_ROOT=/path/to/PlatEMO/PlatEMO
 ```
 
 PowerShell equivalent: `$env:PLATEMO_ROOT = 'C:\path\to\PlatEMO\PlatEMO'`.
+
+## Small examples
+
+Run these commands from the repository root with new output directories. Both examples run without MATLAB.
+
+**CPU completion.** `examples/dtlz2_input` contains a constructed three-objective DTLZ2 archive. Its 327 deterministic decisions use seed 101 and fix the distance variables at 0.5. The EA prefix has 320 evaluations. The `fixture` algorithm label and zero EA time identify this as diagnostic input.
+
+```bash
+python run_leap_gbc.py complete --input examples/dtlz2_input --output results/example_completion --device cpu --threads 1
+python -m reporting.summarize --run results/example_completion
+```
+
+Expect `matched_fe=400`, `ea_executed_fe=327`, `fill_executed_fe=80`, `fill_used_fe=73` and `actual_total_fe=407` in `summary.json`. On the CPU environment above the strict front contained **392 points**, with HV **0.7694759045** and full-dimensional IGD∞ **0.0962146680**. Floating-point results may vary across environments. Inspect `fronts.npz` and `summary.json` for the run, and `metrics.csv`, `metrics.json` and `pareto_front.png` for its report.
+
+**Paper table.** `examples/paired_seeds.csv` contains six measured rows from the historical three-objective DTLZ2 study with NSGA-II, seeds 101–103, a 91,000-FE matched budget and 49,770 reference points. This example illustrates aggregation independently of the CPU fixture and the new 100,000-FE study.
+
+```bash
+python -m reporting.main_table --csv examples/paired_seeds.csv --subset --budget 91000 --output results/example_table
+```
+
+Expected: **6 method/seed rows, 2 method summaries, 3 paired comparisons**. Quality and archive size are medians; time is the arithmetic mean of the recorded algorithm seconds.
+
+| Method | Seeds | HV | Full-dimensional IGD∞ | Strict points | Seconds |
+|---|---:|---:|---:|---:|---:|
+| LEAP-GBC | 3 | 0.8027559565 | 0.0107474516 | 30,454 | 25.2240 |
+| Pure EA | 3 | 0.7998668038 | 0.0264571012 | 19,979 | 4.9451 |
 
 ## Run
 
@@ -79,6 +116,35 @@ For budget sensitivity experiments, `benchmark --max-fe 50000` or `benchmark --m
 Use `--algorithm NSGAII` to run one backbone. Incomplete output directories are retained for inspection and must be moved aside before retrying. `--skip-completed` skips only completed runs matching the requested identity, total FE budget and checksum.
 
 The 100,000-FE protocol is a new experimental setting. Historical runs used 91,000 FE except RE21 at 100,000 FE; their results and receipts retain those original budgets. The new 531-case matrix must be rerun to obtain results under the uniform budget. Completing a saved EA input honors its archived explicit configuration.
+
+## From benchmark runs to the paper tables
+
+After both methods have finished:
+
+```bash
+python -m reporting.main_table --runs results/benchmark --output results/paper_tables
+```
+
+This verifies each front against its run receipt, measures the strict front using the same code as the single-run reporter, and writes:
+
+| File | Contents |
+|---|---|
+| `per_seed.csv` | One row per problem, objective count, EA, seed and method, with matched/actual FE, measurements and available front and metric-protocol hashes. |
+| `main_table.csv` | Seed count, median HV, median full-dimensional IGD∞, median strict archive size and mean algorithm seconds for each problem, objective count, EA and method. |
+| `main_table.tex` | One wide table per EA. Use `\input{results/paper_tables/main_table.tex}` in a two-column LaTeX manuscript. |
+| `paired_tests.csv` | Paired differences, win/tie/loss seed counts, raw and Holm-adjusted p-values for LEAP-GBC versus each baseline. |
+
+The full schedule for LEAP-GBC and Pure EA produces **1,062 method/seed rows** (531 pairs), **150 method summaries** and **225 comparison rows**. Duplicate results, missing seed pairs, inconsistent reference protocols and mixed matched-FE budgets cause an error. Use `--subset` for a balanced subset of scheduled groups/seeds, and `--budget` for a different matched budget. To compare additional methods available in your CSVs, specify their labels, for example `--baselines "Pure EA" "Original Geometry"`.
+
+The same table can be regenerated from the exported measurements:
+
+```bash
+python -m reporting.main_table --csv results/paper_tables/per_seed.csv --output results/paper_tables_from_csv
+```
+
+`--csv` also accepts multiple `metrics.csv` files from the single-run reporter. This mode trusts the supplied measurements. New exports fingerprint the actual reference front, ideal/nadir, HV reference value and applicable Sobol parameters. Older CSVs without the fingerprint support only a reference-count, normalization-label and estimator check. Verify their settings from the original runs. For RE35, use a fresh study root with the corrected evaluator.
+
+Multi-seed groups use the two-sided exact paired Wilcoxon signed-rank test, dropping zero differences and assigning average ranks to ties after rounding paired differences to 12 decimal places. Holm correction (α = 0.05) applies separately to each quality metric across all tested groups and comparators in the report. `+` / `-` indicate significant signed-rank direction in favor of / against LEAP-GBC, and `=` denotes no significant difference. Higher HV, lower IGD∞ and more strict-front points are positive directions. Single-seed groups are descriptive, with blank p-values. For manuscript significance results, use the full comparison family.
 
 ## Output and budget
 

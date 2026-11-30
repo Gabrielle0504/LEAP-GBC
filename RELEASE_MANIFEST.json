@@ -4,7 +4,7 @@
   "files": {
     ".gitattributes": "369ce918b059b5b3d348ff7e65b684a8776de352160d9b4a33f6383a5653c5c6",
     ".gitignore": "a34d80af65afa83626db216ecdafb85478ee39af2bef8e36277c2b79c23dabfc",
-    "README.md": "1a32d41aa77483472580814431b38e23c6535ab4af09e34558210426d2ea0abc",
+    "README.md": "22ece132534c0480742a8c6080447974be7c8bea4b68e7ee7a80528d2fcf6c82",
     "configs/benchmark.json": "2993690327784453ca1bccadf1b0ac7bdbf0537647b52de6e6b2666130227c7a",
     "data/DTLZ_WFG/ParetoFront/dtlz2.dat": "d323d0275bd68af248cb2f12bb53ef9114f3ff4605c74a48eeb7b7f2d80000c3",
     "data/DTLZ_WFG/ParetoFront/dtlz7.dat": "dfe199586d0169df2ffdf52820b47b4b39b0188441b5a51433bd14600c4e98c4",
@@ -43,8 +43,12 @@
     "data/RE/reference_provenance/RE91_nominal_decisions.npz": "4d7265fff086597eab58d9c6e643e9954d513b06e27a911c3aceb74da0b885db",
     "docs/CLEANUP.md": "5b8da2c5872d1e82f00a12baa18fbb251af9b220edb51d57f992ed6ab725a22e",
     "docs/REPRODUCIBILITY.md": "93abea65dca38f6008e9985044b9f8edc0815c893c4661b519037db43490a026",
-    "docs/VALIDATION.md": "ffb7901268076e05135501aaf5aa4f026ec6ad1e5118ee82aa861d75e0f96dfc",
+    "docs/VALIDATION.md": "aa85a0b456476ba9ef6dce85ca325beeaf569799d409e08f7c5fb1f5d50dcceb",
     "docs/original_source_manifest.json": "ecd03194ed894070a3cb72a29dd4f4f57b70ea72f7a6a6f9ed407ca94fde8b8f",
+    "examples/dtlz2_input/ea.json": "7c2bf89972ace850e67192a1a3e8a921009c1fbd6188a152d4821774b971910a",
+    "examples/dtlz2_input/ea_archive.npz": "ca19055c122dfdb4079c264da39f4d616a9d3b20fcbbc73d2ed1edd17adedd13",
+    "examples/dtlz2_input/experiment_config.json": "b35b75d5d73a4e9234a4b8c330f49dba0b8f6d933674406690942b530832e418",
+    "examples/paired_seeds.csv": "1ebee6f61753f97158a9a42359713daf9307dd13aed6e6fe0621f2b0af82405e",
     "leap/__init__.py": "ccb19e72c8e3b64fcb1ef79e5db871ea3b839841a30106b713f6468beffbf627",
     "leap/archive.py": "60805e6a0d1f97e3cc592c0115522d24b90e0a7ceedd82c08b9608c1052628ee",
     "leap/batched_completion.py": "4df21bcab930fd3ed42b6a864addebffc360c92224ce31bc4f83a42a97548a66",
@@ -79,7 +83,8 @@
     "matlab/run_platemo.m": "55d16c6a3a708b536d6a164b839e0b223418a356217eaeb09a97f402a332dbd5",
     "pyproject.toml": "cd2779bec6eb12bc743bef2c221b074b814fd03a9c0344ccd7b1ed4eba7a001b",
     "reporting/__init__.py": "4ae7d2481f84d2a321b2201fb0f97eda4b60cd353d95fcf1a58855d075069980",
-    "reporting/summarize.py": "3ebe311866a21bcb857e3c9efc3673805e7e2582503be76e8e6063d35a3de1f2",
+    "reporting/main_table.py": "72f1fcce73a0f2e23f327a5a1a3167bc7cb384d00b4ce5ae4501165887f6a48c",
+    "reporting/summarize.py": "86da24be508a6a1ee5e8b70ace1f2e7f786d12b1e490f25f6b30e0c57ef352b1",
     "run_leap_gbc.py": "9547e5ff9599bbacbb615d7e76ebeb04274b864795fc281a7d9c80c98d80417c"
   }
 }
