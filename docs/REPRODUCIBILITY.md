@@ -37,7 +37,7 @@ The search-stage `ea.json` with `fe_ledger_version: 2` stores the planned comple
 
 The formal controller ranks geometric residuals and disperses each batch. Coverage gain is measured after evaluation. Geometry-only runs record zero cooldown batches and a null region-weight decay. Unavailable diagnostic thresholds are stored as JSON null with an explanation in `unavailable_diagnostics`. An undefined novelty for a nonfinite proposal carries its own reason. The three former pilot tuning fields and the former launcher fields (`plot`, `output_dir`, `skip_completed`) are accepted when reading old config files and omitted from new snapshots. The CLI uses `--output` and `benchmark --skip-completed` for those run settings.
 
-For RE35, an exact half-integer gear count rounds to the nearest even integer in both languages, matching the [upstream Python evaluator](https://github.com/ryojitanabe/reproblems/blob/master/reproblem_python_ver/reproblem.py#L402). Earlier MATLAB runs could evaluate such decisions differently. Record the release commit when comparing RE35 results across versions.
+For RE35, an exact half-integer gear count rounds to the nearest even integer in both languages, matching the [upstream Python evaluator](https://github.com/ryojitanabe/reproblems/blob/master/reproblem_python_ver/reproblem.py#L402). Earlier MATLAB runs could evaluate such decisions differently. The denominators in constraints g3 and g4 use the fourth powers of x6 and x7, respectively, in both evaluators. MATLAB releases through commit `47bf890` used sixth powers. For a comparison under the corrected definition, regenerate both the EA archives and the completion results for RE35 in a fresh output directory.
 
 ## Reference data and reporting
 
